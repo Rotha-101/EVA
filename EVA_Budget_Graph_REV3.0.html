@@ -1,0 +1,3242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EVA Budget Plan REV3.0 - SCHNEITEC</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background:#0f1923; color:#e0e6ed; min-height:100vh; }
+
+.header { background:linear-gradient(135deg,#1a2a3a,#0d3b66); padding:20px 32px; border-bottom:2px solid #1e88e5; display:flex; align-items:center; gap:16px; }
+.header h1 { font-size:22px; font-weight:600; color:#fff; }
+.header .subtitle { font-size:13px; color:#90caf9; margin-top:2px; }
+.logo { width:40px; height:40px; background:#1e88e5; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; font-size:18px; }
+
+.upload-container { display:flex; gap:24px; margin:32px 32px 0; }
+.upload-card { flex:1; padding:40px 32px; text-align:center; background:#1c2e42; border:2px dashed #1e88e5; border-radius:12px; cursor:pointer; transition:all .2s; }
+.upload-card:hover { background:#1e3348; border-color:#42a5f5; }
+.upload-card.dragover { background:#1a3550; border-color:#64b5f6; transform:scale(1.01); }
+.upload-card.json-card { border-color:#ff9800; }
+.upload-card.json-card:hover { border-color:#ffb74d; }
+.upload-icon { font-size:48px; margin-bottom:12px; }
+.upload-text { font-size:16px; color:#90caf9; margin-bottom:6px; }
+.upload-card.json-card .upload-text { color:#ffcc80; }
+.upload-hint { font-size:12px; color:#5a7a9a; }
+.upload-btn { display:inline-block; margin-top:16px; padding:10px 28px; background:#1e88e5; color:#fff; border:none; border-radius:6px; font-size:14px; cursor:pointer; transition:background .2s; }
+.upload-btn:hover { background:#1565c0; }
+.upload-btn.json-btn { background:#ff9800; }
+.upload-btn.json-btn:hover { background:#f57c00; }
+.upload-or { display:flex; align-items:center; justify-content:center; color:#5a7a9a; font-size:13px; font-weight:600; letter-spacing:1px; min-width:40px; }
+@media (max-width:768px) { .upload-container { flex-direction:column; } }
+#fileInput { display:none; }
+
+.file-info { display:flex; align-items:center; gap:12px; margin:12px 32px 0; padding:10px 16px; background:#162636; border-radius:8px; font-size:13px; }
+.file-info .name { color:#64b5f6; font-weight:500; }
+.file-info .reload-btn { margin-left:auto; padding:4px 12px; background:#1a2a3a; color:#7899bb; border:1px solid #2a3a4a; border-radius:4px; cursor:pointer; font-size:12px; transition:all .15s; }
+.file-info .reload-btn:hover { background:#1e88e5; color:#fff; border-color:#1e88e5; }
+
+.tabs { display:none; gap:4px; padding:12px 32px 0; background:#141e2b; flex-wrap:wrap; }
+.tabs.visible { display:flex; }
+.tab { padding:10px 20px; border-radius:8px 8px 0 0; cursor:pointer; font-size:13px; font-weight:500; background:#1a2a3a; color:#8899aa; transition:all .2s; border:1px solid transparent; border-bottom:none; }
+.tab:hover { background:#1e3348; color:#bbccdd; }
+.tab.active { background:#1c2e42; color:#64b5f6; border-color:#1e88e5; border-bottom:2px solid #1c2e42; position:relative; z-index:1; }
+
+.content { display:none; background:#1c2e42; margin:0 32px 32px; border-radius:0 12px 12px 12px; padding:24px; border:1px solid #1e88e5; border-top:none; min-height:500px; }
+.content.visible { display:block; }
+
+.project-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:24px; }
+.summary-card { background:#162636; border-radius:8px; padding:14px; border-left:3px solid #1e88e5; }
+.summary-card .label { font-size:11px; color:#7899bb; text-transform:uppercase; letter-spacing:.5px; }
+.summary-card .value { font-size:20px; font-weight:700; margin-top:4px; }
+.summary-card .value.positive { color:#66bb6a; }
+.summary-card .value.negative { color:#ef5350; }
+
+.chart-section { margin-bottom:32px; }
+.chart-title { font-size:16px; font-weight:600; color:#90caf9; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.chart-title::before { content:''; width:4px; height:20px; background:#1e88e5; border-radius:2px; }
+.chart-container { position:relative; height:400px; background:#162636; border-radius:8px; padding:16px; }
+
+.legend-panel { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; padding:12px; background:#162636; border-radius:8px; }
+.legend-item { display:flex; align-items:center; gap:6px; padding:5px 10px; border-radius:6px; cursor:pointer; font-size:12px; transition:all .15s; user-select:none; border:1px solid transparent; }
+.legend-item:hover { background:rgba(255,255,255,.06); }
+.legend-item.hidden { opacity:.35; text-decoration:line-through; }
+.legend-item .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.legend-item .amount { color:#7899bb; margin-left:4px; font-size:11px; }
+
+.chart-type-toggle { display:flex; gap:4px; margin-left:auto; }
+.chart-type-btn { padding:4px 12px; border-radius:4px; cursor:pointer; font-size:11px; background:#1a2a3a; color:#7899bb; border:1px solid #2a3a4a; transition:all .15s; }
+.chart-type-btn.active { background:#1e88e5; color:#fff; border-color:#1e88e5; }
+.ac-period-btn { padding:4px 14px; border-radius:4px; cursor:pointer; font-size:11px; background:#1a2a3a; color:#7899bb; border:1px solid #2a3a4a; transition:all .15s; margin-left:8px; user-select:none; }
+.ac-period-btn.active { background:#ff9800; color:#fff; border-color:#ff9800; }
+.ac-period-btn:hover { border-color:#ff9800; color:#ffb74d; }
+
+.overview-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+@media(max-width:900px) { .overview-grid { grid-template-columns:1fr; } }
+.overview-card { background:#162636; border-radius:8px; padding:16px; }
+.overview-card h3 { font-size:14px; color:#90caf9; margin-bottom:8px; }
+.overview-chart { height:250px; position:relative; }
+
+.table-section { margin-top:16px; overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { background:#1a2a3a; color:#7899bb; padding:8px 10px; text-align:right; font-weight:500; border-bottom:1px solid #2a3a4a; position:sticky; top:0; }
+th:first-child { text-align:left; }
+td { padding:6px 10px; text-align:right; border-bottom:1px solid #1a2a3a; }
+td:first-child { text-align:left; color:#bbccdd; }
+tr:hover td { background:rgba(30,136,229,.08); }
+.total-col { font-weight:600; color:#64b5f6; }
+
+.loading { display:flex; align-items:center; justify-content:center; gap:12px; padding:40px; color:#7899bb; font-size:14px; }
+.spinner { width:24px; height:24px; border:3px solid #1a2a3a; border-top-color:#1e88e5; border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.error-msg { margin:16px 32px; padding:14px 18px; background:#3e1a1a; border:1px solid #ef5350; border-radius:8px; color:#ef9a9a; font-size:13px; }
+
+/* Category Setup styles */
+.cat-setup { display:flex; gap:20px; min-height:500px; }
+.cat-panel { flex:1; background:#162636; border-radius:8px; padding:16px; overflow-y:auto; max-height:600px; }
+.cat-panel h3 { font-size:14px; color:#90caf9; margin-bottom:12px; }
+.cat-group { margin-bottom:16px; border:1px solid #2a3a4a; border-radius:8px; padding:12px; background:#1a2a3a; }
+.cat-group-header { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.cat-group-header input[type=text] { flex:1; background:#0f1923; border:1px solid #2a3a4a; color:#e0e6ed; padding:6px 10px; border-radius:4px; font-size:13px; }
+.cat-group-header input[type=color] { width:32px; height:28px; border:none; background:none; cursor:pointer; }
+.cat-group-header .del-btn { background:#e5393533; color:#ef5350; border:1px solid #e5393555; border-radius:4px; padding:4px 8px; cursor:pointer; font-size:11px; }
+.cat-group-header .del-btn:hover { background:#e53935; color:#fff; }
+.cat-items { display:flex; flex-wrap:wrap; gap:4px; }
+.cat-item { display:flex; align-items:center; gap:4px; background:#0f1923; padding:3px 8px; border-radius:4px; font-size:11px; color:#8899aa; }
+.cat-item .remove-item { cursor:pointer; color:#ef5350; margin-left:2px; font-size:13px; }
+.cat-item .remove-item:hover { color:#ff6659; }
+.add-account-row { margin-top:8px; display:flex; gap:4px; }
+.add-account-row select { flex:1; background:#0f1923; border:1px solid #2a3a4a; color:#e0e6ed; padding:4px 8px; border-radius:4px; font-size:12px; }
+.add-account-row button { background:#1e88e5; color:#fff; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:12px; }
+.add-cat-btn { display:inline-block; margin-top:8px; padding:8px 16px; background:#43a04799; color:#a5d6a7; border:1px solid #43a047; border-radius:6px; cursor:pointer; font-size:13px; }
+.add-cat-btn:hover { background:#43a047; color:#fff; }
+.unassigned-item { display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:4px; font-size:12px; color:#8899aa; background:#1a2a3a; margin-bottom:4px; }
+.unassigned-item .code { color:#64b5f6; font-weight:500; min-width:60px; }
+.unassigned-item .val { margin-left:auto; color:#7899bb; font-size:11px; }
+.apply-btn { display:inline-block; margin-top:16px; padding:10px 24px; background:#1e88e5; color:#fff; border:none; border-radius:6px; font-size:14px; cursor:pointer; font-weight:500; }
+.apply-btn:hover { background:#1565c0; }
+.cat-filter-bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center; }
+.cat-chip { padding:5px 14px; border-radius:16px; cursor:pointer; font-size:12px; border:1.5px solid #2a3a4a; background:#1a2a3a; color:#7899bb; transition:all .15s; user-select:none; }
+.cat-chip.active { color:#fff; }
+
+/* Odoo Data Input styles */
+.ac-input-layout { display:flex; gap:20px; min-height:500px; }
+.ac-input-panel { flex:1; background:#162636; border-radius:8px; padding:16px; overflow-y:auto; max-height:700px; }
+.ac-input-panel h3 { font-size:14px; color:#90caf9; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.ac-input-panel h3::before { content:''; width:3px; height:16px; background:#ff9800; border-radius:2px; }
+.ac-paste-area { width:100%; min-height:200px; background:#0f1923; border:1px solid #2a3a4a; color:#e0e6ed; padding:12px; border-radius:6px; font-family:'Consolas','Courier New',monospace; font-size:12px; resize:vertical; line-height:1.6; }
+.ac-paste-area::placeholder { color:#4a6a8a; }
+.ac-paste-area:focus { border-color:#ff9800; outline:none; }
+.ac-btn-row { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+.ac-btn { padding:8px 18px; border:none; border-radius:6px; font-size:13px; cursor:pointer; font-weight:500; transition:all .15s; }
+.ac-btn.primary { background:#ff9800; color:#fff; }
+.ac-btn.primary:hover { background:#f57c00; }
+.ac-btn.danger { background:#e5393544; color:#ef5350; border:1px solid #e5393566; }
+.ac-btn.danger:hover { background:#e53935; color:#fff; }
+.ac-btn.secondary { background:#2a4a6a; color:#90caf9; }
+.ac-btn.secondary:hover { background:#1e88e5; color:#fff; }
+.ac-format-hint { font-size:11px; color:#5a7a9a; margin-top:8px; line-height:1.6; padding:10px; background:#0f192366; border-radius:6px; border-left:3px solid #ff9800; }
+.ac-format-hint code { background:#1a2a3a; padding:1px 6px; border-radius:3px; color:#ffb74d; font-size:11px; }
+.ac-mapping-row { display:flex; align-items:center; gap:8px; padding:8px 12px; background:#1a2a3a; border-radius:6px; margin-bottom:6px; font-size:13px; }
+.ac-mapping-row .ac-code { color:#ff9800; font-weight:600; min-width:60px; }
+.ac-mapping-row .ac-name { color:#8899aa; flex:1; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ac-mapping-row select { background:#0f1923; border:1px solid #2a3a4a; color:#e0e6ed; padding:4px 8px; border-radius:4px; font-size:12px; min-width:180px; }
+.ac-mapping-row .ac-del-btn { background:none; border:none; color:#ef5350; cursor:pointer; font-size:16px; padding:0 4px; }
+.ac-mapping-row .ac-del-btn:hover { color:#ff6659; }
+.ac-summary-card { background:#1a2a3a; border-radius:6px; padding:10px 14px; margin-bottom:8px; border-left:3px solid #ff9800; }
+.ac-summary-card .ac-s-title { font-size:12px; color:#ff9800; font-weight:600; margin-bottom:4px; }
+.ac-summary-card .ac-s-detail { font-size:11px; color:#7899bb; line-height:1.6; }
+.ac-preview-table { width:100%; border-collapse:collapse; font-size:11px; margin-top:8px; }
+.ac-preview-table th { background:#0f1923; color:#7899bb; padding:6px 8px; text-align:left; font-weight:500; border-bottom:1px solid #2a3a4a; }
+.ac-preview-table td { padding:4px 8px; border-bottom:1px solid #1a2a3a33; color:#8899aa; }
+.ac-preview-table tr:hover td { background:rgba(255,152,0,.05); }
+.ac-badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:600; }
+.ac-badge.mapped { background:#43a04733; color:#66bb6a; }
+.ac-badge.unmapped { background:#e5393533; color:#ef5350; }
+.ac-stats-row { display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+.ac-stat { background:#0f1923; border-radius:6px; padding:10px 16px; text-align:center; min-width:100px; }
+.ac-stat .num { font-size:20px; font-weight:700; color:#ff9800; }
+.ac-stat .lbl { font-size:10px; color:#5a7a9a; text-transform:uppercase; letter-spacing:.5px; margin-top:2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">S</div>
+  <div>
+    <h1>EVA Budget Plan Viewer <span style="font-size:12px;color:#ff9800;font-weight:400;">REV3.0</span></h1>
+    <div class="subtitle">SCHNEITEC CO., LTD — Budget Plan Expense Graph (Planned vs Actual)</div>
+  </div>
+</div>
+
+<div class="upload-container" id="uploadArea">
+  <div class="upload-card" id="excelDropZone">
+    <div class="upload-icon">📊</div>
+    <div class="upload-text">Drag & Drop Budget Plan Excel File</div>
+    <div class="upload-hint">Or select a file using the button below (.xlsx)<br>AC data is entered separately via the AC Input tab</div>
+    <button class="upload-btn" onclick="document.getElementById('fileInput').click(); event.stopPropagation();">Select File</button>
+    <input type="file" id="fileInput" accept=".xlsx,.xls">
+  </div>
+  <div class="upload-or">OR</div>
+  <div class="upload-card json-card" id="jsonDropZone">
+    <div class="upload-icon">💾</div>
+    <div class="upload-text">Drag & Drop JSON Backup File</div>
+    <div class="upload-hint">Or click to browse — restores all data: EV, AC, categories, and mappings</div>
+    <button class="upload-btn json-btn" onclick="document.getElementById('jsonFileInput').click(); event.stopPropagation();">Import JSON Backup</button>
+    <input type="file" id="jsonFileInput" accept=".json" style="display:none;">
+  </div>
+</div>
+
+<div class="file-info" id="fileInfo" style="display:none;">
+  <span>📄</span>
+  <span class="name" id="fileName"></span>
+  <span id="fileSheets" style="color:#7899bb;"></span>
+  <button class="save-btn" id="saveEVBtn" onclick="doSaveEV()" style="background:#2e7d32;color:#fff;border:none;padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px;margin-left:8px;">💾 Save</button>
+  <span id="evSaveStatus" style="color:#66bb6a;font-size:12px;margin-left:6px;"></span>
+  <button class="reload-btn" onclick="document.getElementById('fileInput2').click();">Load Another File</button>
+  <input type="file" id="fileInput2" accept=".xlsx,.xls" style="display:none;">
+</div>
+
+<div id="errorBox"></div>
+<div class="tabs" id="tabs"></div>
+<div class="content" id="content"></div>
+
+<script>
+// ===== Default Category Definitions (prefix-based auto-assignment) =====
+const DEFAULT_CATEGORIES = [
+  { name: 'Admin & Entertain', color: '#8e24aa', prefixes: [], codes: ['610800','611400','610500','610600','611100','534000','537000'] },
+  { name: 'Staff Related Cost', color: '#00acc1', prefixes: [], codes: ['620300','620400','611200'] },
+  { name: 'Fixed Asset Acquisition', color: '#546e7a', prefixes: ['16'], codes: ['163000','165000'] },
+  { name: 'Salary', color: '#e53935', prefixes: [], codes: ['620100'] },
+  { name: 'Travel & Hotel', color: '#1e88e5', prefixes: [], codes: ['535000','610900','611000'] },
+  { name: 'Tools&Materials', color: '#00acc1', prefixes: [], codes: ['533000','610400','536000'] }
+];
+
+// Revenue account codes for P&L evaluation (captured separately from expense categories)
+const REVENUE_CODES = new Set(['410000','420000','430000']);
+
+// ===== Excel Parser (EV Budget Plan only — AC is entered separately in REV3.0) =====
+function parseExcelBudgetPlan(workbook) {
+  const data = {};
+  const skipSheets = ['Main', 'Sheet1', 'Sheet2', 'Sheet3', 'AC'];
+  const projectSheets = workbook.SheetNames.filter(s => !skipSheets.includes(s));
+  if (projectSheets.length === 0) throw new Error('No project sheets found.');
+
+  const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const shortMonthMap = {};
+  MONTH_NAMES.forEach((m,i) => shortMonthMap[m.toLowerCase()] = i);
+
+  function serialToMonthYear(serial) {
+    const d = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+    return { month: d.getUTCMonth(), year: d.getUTCFullYear() };
+  }
+
+  function parseMonthLabel(val, fallbackYear) {
+    if (val == null) return null;
+    if (val instanceof Date) {
+      return MONTH_NAMES[val.getUTCMonth()] + '-' + String(val.getUTCFullYear()).slice(-2);
+    }
+    if (typeof val === 'number' && val > 40000 && val < 55000) {
+      const {month, year} = serialToMonthYear(val);
+      return MONTH_NAMES[month] + '-' + String(year).slice(-2);
+    }
+    const s = String(val).trim();
+    if (s.toLowerCase().startsWith('total')) return null;
+    const isoMatch = s.match(/^(\d{4})-(\d{1,2})/);
+    if (isoMatch) return MONTH_NAMES[parseInt(isoMatch[2])-1] + '-' + isoMatch[1].slice(-2);
+    const low = s.toLowerCase().replace(/[^a-z]/g, '');
+    if (shortMonthMap[low] !== undefined) return MONTH_NAMES[shortMonthMap[low]] + '-' + String(fallbackYear).slice(-2);
+    const fmtMatch = s.match(/^([A-Za-z]{3})-(\d{2})$/);
+    if (fmtMatch) return s;
+    return null;
+  }
+
+  projectSheets.forEach(sheetName => {
+    const ws = workbook.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:null, raw:true });
+
+    let headerRow = -1;
+    for (let i = 0; i < Math.min(20, rows.length); i++) {
+      if (rows[i] && rows[i].some(c => c && String(c).trim() === 'Definition')) { headerRow = i; break; }
+    }
+    if (headerRow < 0) return;
+
+    let projectName = sheetName;
+    for (let i = Math.max(0, headerRow - 5); i < headerRow; i++) {
+      const row = rows[i];
+      if (row) {
+        for (let j = 0; j < row.length; j++) {
+          if (row[j] && String(row[j]).trim().toLowerCase() === 'project:' && row[j+1]) {
+            projectName = String(row[j+1]).trim(); break;
+          }
+        }
+      }
+    }
+    if (projectName === sheetName) {
+      for (let i = Math.max(0, headerRow - 5); i < headerRow; i++) {
+        const row = rows[i];
+        if (row && row[1] && String(row[1]).trim().toLowerCase().startsWith('project')) {
+          if (row[2]) projectName = String(row[2]).trim(); break;
+        }
+      }
+    }
+
+    let periodYear = 2026;
+    for (let i = Math.max(0, headerRow - 5); i < headerRow; i++) {
+      const row = rows[i];
+      if (row) {
+        for (let j = 0; j < row.length; j++) {
+          if (row[j] && String(row[j]).trim().toLowerCase().startsWith('period')) {
+            const yVal = row[j+1] || row[j+2];
+            if (yVal) { const parsed = parseInt(String(yVal)); if (parsed > 2000) periodYear = parsed; }
+          }
+        }
+      }
+    }
+
+    const hdrRow = rows[headerRow];
+    const monthCols = [];
+    let totalCol = -1;
+    for (let c = 3; c < hdrRow.length; c++) {
+      const val = hdrRow[c];
+      if (val == null) continue;
+      if (String(val).trim().toLowerCase().startsWith('total')) { totalCol = c; break; }
+      const label = parseMonthLabel(val, periodYear);
+      if (label) monthCols.push({ col: c, label });
+    }
+    if (monthCols.length === 0) return;
+    if (totalCol < 0) totalCol = hdrRow.length - 1;
+
+    const seenLabels = {};
+    for (let mc of monthCols) {
+      if (seenLabels[mc.label] !== undefined) {
+        const firstIdx = seenLabels[mc.label];
+        const parts = monthCols[firstIdx].label.match(/^([A-Za-z]{3})-(\d{2})$/);
+        if (parts) {
+          const prevYear = String(parseInt(parts[2]) - 1).padStart(2, '0');
+          monthCols[firstIdx].label = parts[1] + '-' + prevYear;
+        }
+      }
+      seenLabels[mc.label] = monthCols.indexOf(mc);
+    }
+
+    const months = monthCols.map(mc => mc.label);
+
+    const revenuePatterns = /^(Gross Profit|400000|4[0-4]\d{4}|Other income)/i;
+    const accountCodePattern = /^\d{5,6}/;
+    const allRows = [];
+    const revenueRows = []; // Revenue items captured separately for P&L
+    let skipRevenueSub = false;
+
+    for (let i = headerRow + 2; i < rows.length; i++) {
+      const row = rows[i];
+      if (!row) continue;
+      const col0 = row[0] != null ? String(row[0]).trim() : '';
+      const col1 = row[1] != null ? String(row[1]).trim() : '';
+      if (!col0 && !col1) continue;
+      const label = col0 || col1;
+      if (/^(Total|Note)/i.test(label)) continue;
+
+      // Capture revenue leaf items (410000, 420000, 430000) for P&L before skipping
+      const rowCode = (col1.match(/^(\d{5,6})/) || col0.match(/^(\d{5,6})/) || [])[1];
+      if (rowCode && REVENUE_CODES.has(rowCode)) {
+        const monthly = monthCols.map(mc => {
+          const v = row[mc.col]; return (v != null && !isNaN(Number(v))) ? Math.round(Number(v)*100)/100 : 0;
+        });
+        const total = (row[totalCol] != null && !isNaN(Number(row[totalCol]))) ? Math.round(Number(row[totalCol])*100)/100 : 0;
+        if (monthly.some(v => v !== 0) || total !== 0) {
+          revenueRows.push({ code: rowCode, label: col1 || col0, monthly, total });
+          console.log(`  Revenue found: ${rowCode} total=$${total} in ${projectName}`);
+        }
+      }
+
+      if (col0 && revenuePatterns.test(col0)) { skipRevenueSub = true; continue; }
+      if (col0 && !revenuePatterns.test(col0)) skipRevenueSub = false;
+      if (skipRevenueSub && !col0) continue;
+      if (col1 && /^4[0-4]\d{4}/.test(col1)) continue;
+
+      const codeMatch0 = col0.match(/^(\d{5,6})/);
+      const codeMatch1 = col1.match(/^(\d{5,6})/);
+
+      if (!col0 && col1) {
+        if (codeMatch1) {
+          const monthly = monthCols.map(mc => {
+            const v = row[mc.col]; return (v != null && !isNaN(Number(v))) ? Math.round(Number(v)*100)/100 : 0;
+          });
+          const total = (row[totalCol] != null && !isNaN(Number(row[totalCol]))) ? Math.round(Number(row[totalCol])*100)/100 : 0;
+          if (monthly.some(v => v !== 0) || total !== 0) {
+            allRows.push({ idx:i, col0, col1, label:col1, code:codeMatch1[1], inCol:1, monthly, total });
+          }
+        }
+      } else if (col0) {
+        if (codeMatch0) {
+          const monthly = monthCols.map(mc => {
+            const v = row[mc.col]; return (v != null && !isNaN(Number(v))) ? Math.round(Number(v)*100)/100 : 0;
+          });
+          const total = (row[totalCol] != null && !isNaN(Number(row[totalCol]))) ? Math.round(Number(row[totalCol])*100)/100 : 0;
+          allRows.push({ idx:i, col0, col1:'', label:col0, code:codeMatch0[1], inCol:0, monthly, total });
+        }
+      }
+    }
+
+    const col1Codes = allRows.filter(r => r.inCol === 1).map(r => r.code);
+
+    function isCol1SubParent(code) {
+      if (code.length >= 6 && code.slice(-4) === '0000') {
+        const prefix2 = code.slice(0, 2);
+        return col1Codes.some(c => c !== code && c.startsWith(prefix2));
+      }
+      return false;
+    }
+
+    const leafAccounts = [];
+    for (let r = 0; r < allRows.length; r++) {
+      const item = allRows[r];
+      if (item.inCol === 1) {
+        if (!isCol1SubParent(item.code)) {
+          leafAccounts.push(item);
+        }
+      } else {
+        let hasCol1Children = false;
+        for (let r2 = r + 1; r2 < allRows.length; r2++) {
+          if (allRows[r2].inCol === 0) break;
+          if (allRows[r2].inCol === 1) { hasCol1Children = true; break; }
+        }
+        if (!hasCol1Children) {
+          if (item.monthly.some(v => v !== 0) || item.total !== 0) {
+            leafAccounts.push(item);
+          }
+        }
+      }
+    }
+
+    // Merge revenue rows into a single monthly series for P&L
+    const revMonthly = new Array(months.length).fill(0);
+    let revTotal = 0;
+    revenueRows.forEach(r => {
+      r.monthly.forEach((v, i) => { revMonthly[i] += Math.abs(v); });
+      revTotal += Math.abs(r.total);
+    });
+
+    data[projectName] = { months, accounts: leafAccounts, revenue: { monthly: revMonthly, total: revTotal } };
+  });
+
+  if (Object.keys(data).length === 0) throw new Error('No valid project data found.');
+  return data;
+}
+
+// ===== AC Helper Functions (shared with chart rendering) =====
+
+// Helper: get AC daily data for a set of account codes, merged & cumulative
+function getACCategoryDaily(acAccounts, codes) {
+  if (!acAccounts) return [];
+  const merged = {};
+  codes.forEach(code => {
+    const daily = acAccounts[code];
+    if (daily) daily.forEach(d => { merged[d.date] = (merged[d.date] || 0) + d.value; });
+  });
+  const sorted = Object.entries(merged).map(([date, value]) => ({ date, value })).sort((a, b) => a.date.localeCompare(b.date));
+  let cum = 0;
+  return sorted.map(d => { cum += d.value; return { x: d.date, y: cum }; });
+}
+
+// Helper: get AC total daily (all accounts), cumulative
+function getACTotalDaily(acAccounts) {
+  if (!acAccounts) return [];
+  const merged = {};
+  Object.values(acAccounts).forEach(daily => {
+    daily.forEach(d => { merged[d.date] = (merged[d.date] || 0) + d.value; });
+  });
+  const sorted = Object.entries(merged).map(([date, value]) => ({ date, value })).sort((a, b) => a.date.localeCompare(b.date));
+  let cum = 0;
+  return sorted.map(d => { cum += d.value; return { x: d.date, y: cum }; });
+}
+
+// Helper: get AC daily data filtered by active categories only (exclusive mapping)
+function getACFilteredDaily(acAccounts, activeCategories) {
+  if (!acAccounts) return [];
+  const mapping = buildACCategoryMap(acAccounts);
+  const activeCodes = new Set();
+  Object.entries(mapping).forEach(([code, catName]) => {
+    if (activeCategories.has(catName)) activeCodes.add(code);
+  });
+  const merged = {};
+  activeCodes.forEach(code => {
+    const daily = acAccounts[code];
+    if (!daily) return;
+    daily.forEach(d => { merged[d.date] = (merged[d.date] || 0) + d.value; });
+  });
+  const sorted = Object.entries(merged).map(([date, value]) => ({ date, value })).sort((a, b) => a.date.localeCompare(b.date));
+  let cum = 0;
+  return sorted.map(d => { cum += d.value; return { x: d.date, y: cum }; });
+}
+
+// Build exclusive AC-code-to-category mapping (each AC code belongs to one category only)
+function buildACCategoryMap(acAccounts) {
+  if (!acAccounts) return {};
+  const allACCodes = Object.keys(acAccounts);
+  const codeToCategory = {};
+  CATEGORIES.forEach(cat => {
+    allACCodes.forEach(code => {
+      if (cat.accountCodes && cat.accountCodes.has(code)) {
+        codeToCategory[code] = cat.name;
+      }
+    });
+  });
+  CATEGORIES.forEach(cat => {
+    if (!cat.prefixes) return;
+    allACCodes.forEach(code => {
+      if (codeToCategory[code]) return;
+      if (cat.prefixes.some(p => code.startsWith(p))) {
+        codeToCategory[code] = cat.name;
+      }
+    });
+  });
+  return codeToCategory;
+}
+
+// Helper: find which account codes match a category (exclusive)
+function getACCodesForCategory(cat, acAccounts) {
+  if (!acAccounts) return [];
+  const mapping = buildACCategoryMap(acAccounts);
+  return Object.keys(acAccounts).filter(code => mapping[code] === cat.name);
+}
+
+// Helper: convert month label "Nov-25" to end-of-month ISO date "2025-11-30"
+function monthLabelToDate(label) {
+  const [mon, yr] = label.split('-');
+  const monthNum = MONTH_SORT_IDX[mon];
+  const year = 2000 + parseInt(yr);
+  const d = new Date(year, monthNum + 1, 0);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+// ===== EV Budget Data Store (localStorage persistence) =====
+const EV_DATA_KEY = 'eva_ev_data';          // parsed budget plan data
+const EV_FILENAME_KEY = 'eva_ev_filename';  // original file name
+
+function saveEVData(filename) {
+  if (!DATA) return;
+  try {
+    // Convert Set objects in accounts if any, ensure serializable
+    const serializable = {};
+    Object.entries(DATA).forEach(([proj, info]) => {
+      serializable[proj] = {
+        months: info.months,
+        accounts: info.accounts.map(a => ({
+          idx: a.idx, col0: a.col0, col1: a.col1 || '',
+          label: a.label, code: a.code, inCol: a.inCol,
+          monthly: a.monthly, total: a.total
+        })),
+        revenue: info.revenue || { monthly: [], total: 0 }
+      };
+    });
+    localStorage.setItem(EV_DATA_KEY, JSON.stringify(serializable));
+    localStorage.setItem(EV_FILENAME_KEY, filename || 'Budget Plan');
+    console.log('EV data saved:', Object.keys(DATA).length, 'projects');
+    return true;
+  } catch(e) {
+    console.error('EV save failed:', e);
+    return false;
+  }
+}
+
+function loadEVData() {
+  try {
+    const raw = localStorage.getItem(EV_DATA_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || Object.keys(data).length === 0) return null;
+    return data;
+  } catch(e) {
+    console.warn('EV load failed:', e);
+    return null;
+  }
+}
+
+function getEVFilename() {
+  return localStorage.getItem(EV_FILENAME_KEY) || 'Budget Plan';
+}
+
+function clearEVData() {
+  localStorage.removeItem(EV_DATA_KEY);
+  localStorage.removeItem(EV_FILENAME_KEY);
+}
+
+// ===== AC Data Store (REV3.0 — localStorage-based AC input) =====
+const AC_STORE_KEY = 'eva_ac_store';        // raw AC entries
+const AC_PROJMAP_KEY = 'eva_ac_project_map'; // projectCode → budgetProjectName
+
+// Load raw AC data from localStorage
+function getACStore() {
+  try { return JSON.parse(localStorage.getItem(AC_STORE_KEY)) || []; } catch(e) { return []; }
+}
+function saveACStore(entries) {
+  localStorage.setItem(AC_STORE_KEY, JSON.stringify(entries));
+}
+
+// Load project mapping from localStorage
+function getACProjectMap() {
+  try { return JSON.parse(localStorage.getItem(AC_PROJMAP_KEY)) || {}; } catch(e) { return {}; }
+}
+function saveACProjectMap(map) {
+  localStorage.setItem(AC_PROJMAP_KEY, JSON.stringify(map));
+}
+
+// Revenue account code pattern (4xxxxx)
+const AC_REVENUE_PATTERN = /^4\d{5}/;
+
+// Build AC_MAPPING from stored data + project mapping (expense accounts only)
+// Output format: { budgetProjectName: { accountCode: [{date, value}] } }
+function buildACMappingFromStore() {
+  const entries = getACStore();
+  const projMap = getACProjectMap();
+  const mapping = {};
+
+  entries.forEach(e => {
+    if (AC_REVENUE_PATTERN.test(e.accountCode)) return; // skip revenue
+    const budgetName = projMap[e.projectCode];
+    if (!budgetName) return; // unmapped project code — skip
+    if (!mapping[budgetName]) mapping[budgetName] = {};
+    if (!mapping[budgetName][e.accountCode]) mapping[budgetName][e.accountCode] = {};
+    const key = e.date;
+    mapping[budgetName][e.accountCode][key] = (mapping[budgetName][e.accountCode][key] || 0) + e.amount;
+  });
+
+  // Convert daily maps to sorted arrays
+  const result = {};
+  Object.entries(mapping).forEach(([bp, accounts]) => {
+    result[bp] = {};
+    Object.entries(accounts).forEach(([code, dailyMap]) => {
+      result[bp][code] = Object.entries(dailyMap)
+        .map(([date, value]) => ({ date, value }))
+        .sort((a, b) => a.date.localeCompare(b.date));
+    });
+  });
+  return result;
+}
+
+// Build AC_REVENUE_MAPPING from stored data + project mapping (revenue accounts only)
+// Output format: { budgetProjectName: [{date, value}] }
+function buildACRevenueMappingFromStore() {
+  const entries = getACStore();
+  const projMap = getACProjectMap();
+  const mapping = {}; // { budgetName: { date: totalValue } }
+
+  entries.forEach(e => {
+    if (!AC_REVENUE_PATTERN.test(e.accountCode)) return; // only revenue
+    const budgetName = projMap[e.projectCode];
+    if (!budgetName) return;
+    if (!mapping[budgetName]) mapping[budgetName] = {};
+    mapping[budgetName][e.date] = (mapping[budgetName][e.date] || 0) + e.amount;
+  });
+
+  // Convert to sorted arrays
+  const result = {};
+  Object.entries(mapping).forEach(([bp, dailyMap]) => {
+    result[bp] = Object.entries(dailyMap)
+      .map(([date, value]) => ({ date, value }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+  });
+  return result;
+}
+
+// Parse pasted text into AC entries
+// Supports 3 formats:
+//   1) AC Sheet format: dates in header row, project headers (XXXXX-Name), account rows below each project
+//   2) Simple Wide format: ProjectCode \t AccountCode \t [date1] \t [date2] ...
+//   3) Long format: ProjectCode \t AccountCode \t Date \t Amount (4 columns)
+function parseACPasteData(text) {
+  if (!text || !text.trim()) return { entries: [], errors: [], format: 'empty' };
+
+  const lines = text.trim().split('\n').map(l => l.split('\t'));
+  if (lines.length < 2) return { entries: [], errors: ['Need at least 2 rows (header + data)'], format: 'unknown' };
+
+  const entries = [];
+  const errors = [];
+
+  // === Step 1: Find the date header row (scan first 10 rows for one with many parseable dates) ===
+  let dateRowIdx = -1;
+  let dateCols = []; // [{col, date}]
+  for (let r = 0; r < Math.min(lines.length, 10); r++) {
+    const row = lines[r];
+    const found = [];
+    for (let c = 0; c < row.length; c++) {
+      const val = String(row[c] || '').trim();
+      if (!val) continue;
+      const parsed = parseFlexDate(val);
+      if (parsed) found.push({ col: c, date: parsed });
+    }
+    if (found.length > 5) { // Many date columns → this is the date header row
+      dateRowIdx = r;
+      dateCols = found;
+      break;
+    }
+  }
+
+  // === Step 2: Detect format based on date header ===
+
+  if (dateCols.length > 5) {
+    // We found a date header row. Now detect: AC Sheet format vs Simple Wide format.
+    // AC Sheet format: project headers like "03059-ProjectName" appear as separate rows,
+    //   account codes are in column 0 or 1 below each project header.
+    // Simple Wide format: each data row has ProjectCode in col0, AccountCode in col1.
+
+    // Check if any row below the date header has a project header pattern (XXXXX-Name)
+    let hasProjectHeaders = false;
+    const projHeaderPattern = /^(\d{4,5})-/;
+    for (let r = dateRowIdx + 1; r < Math.min(lines.length, dateRowIdx + 30); r++) {
+      const row = lines[r];
+      const col0 = String(row[0] || '').trim();
+      const col1 = String(row[1] || '').trim();
+      if (projHeaderPattern.test(col0) || projHeaderPattern.test(col1)) {
+        hasProjectHeaders = true;
+        break;
+      }
+    }
+
+    if (hasProjectHeaders) {
+      // === AC Sheet format (hierarchical: project headers → account rows) ===
+      return parseACSheetFormat(lines, dateRowIdx, dateCols);
+    } else {
+      // === Simple Wide format: col0=ProjectCode, col1=AccountCode, rest=date values ===
+      for (let r = dateRowIdx + 1; r < lines.length; r++) {
+        const row = lines[r];
+        if (row.length < 3) continue;
+        const projCode = String(row[0] || '').trim();
+        const acctCode = String(row[1] || '').trim();
+        if (!projCode || !acctCode) continue;
+
+        dateCols.forEach(hd => {
+          const val = row[hd.col];
+          if (val == null || val === '') return;
+          const amount = parseFloat(String(val).replace(/,/g, ''));
+          if (isNaN(amount) || amount === 0) return;
+          entries.push({ projectCode: projCode, accountCode: acctCode, date: hd.date, amount });
+        });
+      }
+      return { entries, errors, format: 'wide', dateCount: dateCols.length };
+    }
+  } else {
+    // === Long format: ProjectCode, AccountCode, Date, Amount (4 columns) ===
+    const header = lines[0];
+    let startRow = 0;
+    if (header[0] && /[a-zA-Z]/.test(header[0]) && !/^\d{4,5}$/.test(header[0].trim())) {
+      startRow = 1; // skip header
+    }
+
+    for (let r = startRow; r < lines.length; r++) {
+      const row = lines[r];
+      if (row.length < 4) { errors.push(`Row ${r+1}: need 4 columns (Project, Account, Date, Amount)`); continue; }
+      const projCode = String(row[0] || '').trim();
+      const acctCode = String(row[1] || '').trim();
+      const dateStr = parseFlexDate(String(row[2] || '').trim());
+      const amountStr = String(row[3] || '').trim().replace(/,/g, '');
+      const amount = parseFloat(amountStr);
+
+      if (!projCode) { errors.push(`Row ${r+1}: missing project code`); continue; }
+      if (!acctCode) { errors.push(`Row ${r+1}: missing account code`); continue; }
+      if (!dateStr) { errors.push(`Row ${r+1}: invalid date "${row[2]}"`); continue; }
+      if (isNaN(amount)) { errors.push(`Row ${r+1}: invalid amount "${row[3]}"`); continue; }
+      if (amount === 0) continue;
+
+      entries.push({ projectCode: projCode, accountCode: acctCode, date: dateStr, amount });
+    }
+    return { entries, errors, format: 'long' };
+  }
+}
+
+// Parse AC Sheet format (hierarchical: project headers → account code rows with daily values)
+// This matches the "ESS P&L" / accounting system export format
+function parseACSheetFormat(lines, dateRowIdx, dateCols) {
+  const entries = [];
+  const errors = [];
+  const projHeaderPattern = /^(\d{4,5})-/;
+  const accountCodePattern = /^(\d{5,6})/;
+  const revenuePattern = /^4\d{5}/;
+  let currentProjCode = null;
+
+  // Skip rows between date header and first data (e.g., "Balance" row, subtotal rows)
+  for (let r = dateRowIdx + 1; r < lines.length; r++) {
+    const row = lines[r];
+    if (!row || row.length < 2) continue;
+
+    const col0 = String(row[0] || '').trim();
+    const col1 = String(row[1] || '').trim();
+    if (!col0 && !col1) continue;
+
+    // Skip "Total", "Balance", and "Account" label rows
+    if (/^(total|balance|account)/i.test(col0) || /^(total|balance)/i.test(col1)) continue;
+
+    // Check for project header (e.g., "03059-O&M 400MWH BESS SNA ANSA")
+    const projMatch = col0.match(projHeaderPattern) || col1.match(projHeaderPattern);
+    if (projMatch) {
+      currentProjCode = projMatch[1];
+      continue;
+    }
+
+    if (!currentProjCode) continue;
+
+    // Check for account code row
+    const codeMatch = col0.match(accountCodePattern) || col1.match(accountCodePattern);
+    if (!codeMatch) continue;
+    const acctCode = codeMatch[1];
+
+    // Revenue accounts (4xxxxx): capture with absolute value for P&L
+    const isRevenue = revenuePattern.test(acctCode);
+
+    // Skip sub-parent codes ending in "0000" that have child rows
+    // (We'll include them — the buildACCategoryMap handles dedup. But skip obvious parents
+    //  only if they appear to be summary rows. For safety, include all.)
+
+    // Extract daily values from date columns
+    let rowHasData = false;
+    dateCols.forEach(dc => {
+      const val = row[dc.col];
+      if (val == null || val === '') return;
+      const numStr = String(val).replace(/,/g, '').trim();
+      const rawAmount = parseFloat(numStr);
+      if (isNaN(rawAmount) || rawAmount === 0) return;
+      if (isRevenue) {
+        // Revenue appears as negative in accounting — capture as positive
+        const amount = Math.abs(rawAmount);
+        entries.push({ projectCode: currentProjCode, accountCode: acctCode, date: dc.date, amount });
+      } else {
+        // Expense: skip negative values (credits/reversals)
+        if (rawAmount < 0) return;
+        entries.push({ projectCode: currentProjCode, accountCode: acctCode, date: dc.date, amount: rawAmount });
+      }
+      rowHasData = true;
+    });
+  }
+
+  // Log parsing results
+  const projCounts = {};
+  entries.forEach(e => {
+    if (!projCounts[e.projectCode]) projCounts[e.projectCode] = { entries: 0, accounts: new Set() };
+    projCounts[e.projectCode].entries++;
+    projCounts[e.projectCode].accounts.add(e.accountCode);
+  });
+  console.log('AC Sheet parse:', Object.keys(projCounts).length, 'projects,', entries.length, 'entries');
+  Object.entries(projCounts).forEach(([code, info]) => {
+    console.log(`  ${code}: ${info.entries} entries, ${info.accounts.size} accounts`);
+  });
+
+  return { entries, errors, format: 'sheet', dateCount: dateCols.length, projectCount: Object.keys(projCounts).length };
+}
+
+// Flexible date parser → "YYYY-MM-DD" or null
+function parseFlexDate(val) {
+  if (!val) return null;
+  val = String(val).trim();
+
+  // Excel serial number
+  if (/^\d{5}$/.test(val)) {
+    const n = parseInt(val);
+    if (n > 40000 && n < 55000) {
+      const d = new Date(Date.UTC(1899, 11, 30) + n * 86400000);
+      return d.toISOString().slice(0, 10);
+    }
+  }
+
+  // YYYY-MM-DD
+  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(val)) {
+    const [y, m, d] = val.split('-').map(Number);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
+
+  // YYYY/MM/DD
+  if (/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(val)) {
+    const [y, m, d] = val.split('/').map(Number);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
+
+  // MM/DD/YYYY
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val)) {
+    const [m, d, y] = val.split('/').map(Number);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
+
+  // DD-Mon-YYYY (e.g. "15-Jan-2026")
+  const monMatch = val.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+  if (monMatch) {
+    const MONS = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+    const m = MONS[monMatch[2].toLowerCase()];
+    if (m) return `${monMatch[3]}-${String(m).padStart(2,'0')}-${String(parseInt(monMatch[1])).padStart(2,'0')}`;
+  }
+
+  // DD Mon YYYY (e.g. "25 Sep 2025", "08 Oct 2025")
+  const monSpaceMatch = val.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/);
+  if (monSpaceMatch) {
+    const MONS = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+    const m = MONS[monSpaceMatch[2].toLowerCase()];
+    if (m) return `${monSpaceMatch[3]}-${String(m).padStart(2,'0')}-${String(parseInt(monSpaceMatch[1])).padStart(2,'0')}`;
+  }
+
+  // Year-only (e.g. "2025", "2026") — group header, not a useful date
+  if (/^\d{4}$/.test(val)) return null;
+
+  // Month-Year only (e.g. "January 2026", "Mar 2025") — summary header, not daily
+  if (/^[A-Za-z]+\s+\d{4}$/.test(val)) return null;
+
+  // Try native Date parse as last resort (avoid timezone issues by using UTC)
+  const d = new Date(val + ' UTC');
+  if (!isNaN(d.getTime()) && d.getUTCFullYear() > 2000 && d.getUTCFullYear() < 2100) {
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+  }
+
+  return null;
+}
+
+// Get unique project codes from AC store
+function getACProjectCodes() {
+  const store = getACStore();
+  const codes = {};
+  store.forEach(e => {
+    if (!codes[e.projectCode]) codes[e.projectCode] = { count: 0, total: 0, accounts: new Set() };
+    codes[e.projectCode].count++;
+    codes[e.projectCode].total += e.amount;
+    codes[e.projectCode].accounts.add(e.accountCode);
+  });
+  return codes;
+}
+
+// Load AC data from storage and rebuild AC_MAPPING + AC_REVENUE_MAPPING
+function loadACFromStorage() {
+  AC_MAPPING = buildACMappingFromStore();
+  AC_REVENUE_MAPPING = buildACRevenueMappingFromStore();
+  console.log('AC loaded from storage:', Object.keys(AC_MAPPING).length, 'projects mapped,',
+    Object.keys(AC_REVENUE_MAPPING).length, 'projects with revenue');
+}
+
+// ===== Global State =====
+let DATA = null;
+let AC_DATA = null; // kept for compatibility, not used in REV3.0
+let AC_MAPPING = {};
+let AC_REVENUE_MAPPING = {}; // { budgetProject: [{date, value}] } — AC revenue per project
+let CATEGORIES = [];
+let currentProject = null;
+let charts = {};
+let hiddenSeries = {};
+let hiddenOvCum = {}; // Overview EV&AC chart: { projectName: true/false }
+let acPeriodOnly = false;
+let activeCatFilter = new Set();
+let dualYAxis = true;
+
+// Get the latest AC date across all projects
+function getACMaxDate() {
+  let maxDate = null;
+  Object.values(AC_MAPPING).forEach(acProj => {
+    Object.values(acProj).forEach(daily => {
+      if (Array.isArray(daily)) {
+        daily.forEach(d => { if (!maxDate || d.date > maxDate) maxDate = d.date; });
+      } else {
+        Object.keys(daily).forEach(dt => { if (!maxDate || dt > maxDate) maxDate = dt; });
+      }
+    });
+  });
+  return maxDate;
+}
+
+function getACMinDate() {
+  let minDate = null;
+  Object.values(AC_MAPPING).forEach(acProj => {
+    Object.values(acProj).forEach(daily => {
+      if (Array.isArray(daily)) {
+        daily.forEach(d => { if (d.value > 0 && (!minDate || d.date < minDate)) minDate = d.date; });
+      } else {
+        Object.entries(daily).forEach(([dt, v]) => { if (v > 0 && (!minDate || dt < minDate)) minDate = dt; });
+      }
+    });
+  });
+  return minDate;
+}
+
+// ===== P&L (Profit & Loss) Helpers =====
+// EV Revenue: planned revenue from budget plan
+function getEVRevenue(projectName) {
+  const d = DATA[projectName];
+  if (!d || !d.revenue) return { monthly: [], total: 0 };
+  return d.revenue;
+}
+// EV Expense total (all categories)
+function getEVExpenseTotal(projectName) {
+  const catData = computeCategoryData(projectName);
+  return catData.reduce((s, c) => s + c.total, 0);
+}
+// AC Revenue total
+function getACRevenueTotal(projectName) {
+  const revDaily = AC_REVENUE_MAPPING[projectName];
+  if (!revDaily) return 0;
+  return revDaily.reduce((s, d) => s + d.value, 0);
+}
+// Check if project has any AC data
+function hasACData(projectName) {
+  return !!AC_MAPPING[projectName] || !!AC_REVENUE_MAPPING[projectName];
+}
+// AC Expense total (cumulative last point)
+function getACExpenseTotal(projectName) {
+  const acProj = AC_MAPPING[projectName];
+  if (!acProj) return 0;
+  const data = getACTotalDaily(acProj);
+  return data.length > 0 ? data[data.length - 1].y : 0;
+}
+
+const COLORS = [
+  '#1e88e5','#43a047','#e53935','#fb8c00','#8e24aa',
+  '#00acc1','#d81b60','#7cb342','#f4511e','#3949ab',
+  '#00897b','#c0ca33','#6d4c41','#546e7a','#ec407a',
+  '#5c6bc0','#26a69a','#ffb300','#78909c','#ab47bc',
+  '#29b6f6','#66bb6a','#ffa726','#ef5350','#7e57c2'
+];
+
+const POINT_STYLES = ['circle','triangle','rect','rectRot','star','crossRot','rectRounded','cross'];
+const DASH_PATTERNS = [[], [1,0], [8,4], [2,4], [12,4,2,4], [6,2], [4,8], [14,6]];
+
+function legendMarkerSVG(color, idx) {
+  const s = getPointStyle(idx);
+  const sz = 18;
+  const c = sz / 2;
+  let shape = '';
+  switch (s) {
+    case 'circle': shape = `<circle cx="${c}" cy="${c}" r="5" fill="${color}"/>`; break;
+    case 'triangle': shape = `<polygon points="${c},${c-6} ${c+6},${c+5} ${c-6},${c+5}" fill="${color}"/>`; break;
+    case 'rect': shape = `<rect x="${c-5}" y="${c-5}" width="10" height="10" fill="${color}"/>`; break;
+    case 'rectRot': shape = `<rect x="${c-5}" y="${c-5}" width="10" height="10" fill="${color}" transform="rotate(45 ${c} ${c})"/>`; break;
+    case 'star': shape = `<polygon points="${c},${c-7} ${c+2},${c-2} ${c+7},${c-2} ${c+3},${c+2} ${c+5},${c+7} ${c},${c+4} ${c-5},${c+7} ${c-3},${c+2} ${c-7},${c-2} ${c-2},${c-2}" fill="${color}"/>`; break;
+    case 'crossRot': shape = `<line x1="${c-5}" y1="${c-5}" x2="${c+5}" y2="${c+5}" stroke="${color}" stroke-width="3"/><line x1="${c+5}" y1="${c-5}" x2="${c-5}" y2="${c+5}" stroke="${color}" stroke-width="3"/>`; break;
+    case 'rectRounded': shape = `<rect x="${c-5}" y="${c-5}" width="10" height="10" rx="3" fill="${color}"/>`; break;
+    case 'cross': shape = `<line x1="${c}" y1="${c-5}" x2="${c}" y2="${c+5}" stroke="${color}" stroke-width="3"/><line x1="${c-5}" y1="${c}" x2="${c+5}" y2="${c}" stroke="${color}" stroke-width="3"/>`; break;
+    default: shape = `<circle cx="${c}" cy="${c}" r="5" fill="${color}"/>`;
+  }
+  return `<svg width="${sz}" height="${sz}" style="vertical-align:middle;margin-right:6px;flex-shrink:0;">${shape}</svg>`;
+}
+function getPointStyle(i) { return POINT_STYLES[i % POINT_STYLES.length]; }
+function getDash(i) { return DASH_PATTERNS[i % DASH_PATTERNS.length]; }
+
+function getColor(i) {
+  if (i < COLORS.length) return COLORS[i];
+  const hue = (i * 137.508) % 360;
+  const sat = (55 + (i % 3) * 15) / 100;
+  const lit = (45 + ((i >> 1) % 3) * 12) / 100;
+  const a = sat * Math.min(lit, 1 - lit);
+  const f = n => { const k = (n + hue / 30) % 12; return lit - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  const toHex = v => Math.round(v * 255).toString(16).padStart(2, '0');
+  return '#' + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
+}
+
+// ===== Build Default Categories from parsed accounts =====
+function buildDefaultCategories() {
+  const allCodes = new Set();
+  Object.values(DATA).forEach(d => {
+    d.accounts.forEach(a => allCodes.add(a.code));
+  });
+
+  CATEGORIES = DEFAULT_CATEGORIES.map(dc => {
+    const matched = new Set();
+    if (dc.codes) dc.codes.forEach(c => { if (allCodes.has(c)) matched.add(c); });
+    if (dc.prefixes && dc.prefixes.length > 0) {
+      allCodes.forEach(code => {
+        if (!matched.has(code) && dc.prefixes.some(p => code.startsWith(p))) matched.add(code);
+      });
+    }
+    return { name: dc.name, color: dc.color, prefixes: dc.prefixes || [], accountCodes: matched };
+  });
+
+  CATEGORIES = CATEGORIES.filter(c => c.accountCodes.size > 0);
+}
+
+function computeCategoryData(projectName) {
+  const d = DATA[projectName];
+  if (!d) return [];
+  return CATEGORIES.map(cat => {
+    const monthly = new Array(d.months.length).fill(0);
+    let total = 0;
+    d.accounts.forEach(acc => {
+      if (cat.accountCodes.has(acc.code)) {
+        acc.monthly.forEach((v, mi) => { monthly[mi] += Math.abs(v); });
+        total += Math.abs(acc.total);
+      }
+    });
+    return { name: cat.name, color: cat.color, monthly, total };
+  }).filter(c => c.total > 0 || c.monthly.some(v => v > 0));
+}
+
+function getAccountInfo() {
+  const info = {};
+  Object.values(DATA).forEach(d => {
+    d.accounts.forEach(a => {
+      if (!info[a.code]) info[a.code] = a.label;
+    });
+  });
+  return info;
+}
+
+function computeProjectTotal(projectName) {
+  const d = DATA[projectName];
+  if (!d) return { total: 0, cogsTotal: 0, opexTotal: 0 };
+  const cogsCat = CATEGORIES.find(c => c.name === 'COGS');
+  const cogsCodes = cogsCat ? cogsCat.accountCodes : new Set();
+  let total = 0, cogsTotal = 0, opexTotal = 0;
+  d.accounts.forEach(acc => {
+    const val = Math.abs(acc.total);
+    total += val;
+    if (cogsCodes.has(acc.code) || acc.code.startsWith('5')) {
+      cogsTotal += val;
+    } else {
+      opexTotal += val;
+    }
+  });
+  return { total, cogsTotal, opexTotal };
+}
+
+function getActiveAccountCodes(projectName) {
+  const codes = new Set();
+  const sources = projectName ? [DATA[projectName]] : Object.values(DATA);
+  sources.forEach(d => {
+    if (!d) return;
+    d.accounts.forEach(a => {
+      if (a.total !== 0 || a.monthly.some(v => v !== 0)) codes.add(a.code);
+    });
+  });
+  return codes;
+}
+
+// ===== File Upload =====
+const uploadArea = document.getElementById('uploadArea');
+const fileInput = document.getElementById('fileInput');
+const fileInput2 = document.getElementById('fileInput2');
+
+const excelDrop = document.getElementById('excelDropZone');
+excelDrop.addEventListener('click', () => fileInput.click());
+excelDrop.addEventListener('dragover', e => { e.preventDefault(); excelDrop.classList.add('dragover'); });
+excelDrop.addEventListener('dragleave', () => excelDrop.classList.remove('dragover'));
+excelDrop.addEventListener('drop', e => {
+  e.preventDefault(); excelDrop.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if(e.target.files[0]) processFile(e.target.files[0]); });
+fileInput2.addEventListener('change', e => { if(e.target.files[0]) processFile(e.target.files[0]); });
+
+// JSON drop zone
+const jsonDrop = document.getElementById('jsonDropZone');
+const jsonFileInput = document.getElementById('jsonFileInput');
+jsonDrop.addEventListener('click', () => jsonFileInput.click());
+jsonDrop.addEventListener('dragover', e => { e.preventDefault(); jsonDrop.classList.add('dragover'); });
+jsonDrop.addEventListener('dragleave', () => jsonDrop.classList.remove('dragover'));
+jsonDrop.addEventListener('drop', e => {
+  e.preventDefault(); jsonDrop.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) importJSONFile(e.dataTransfer.files[0]);
+});
+jsonFileInput.addEventListener('change', e => { if(e.target.files[0]) importJSONFile(e.target.files[0]); });
+
+function processFile(file) {
+  if (!file.name.match(/\.xlsx?$/i)) { showError('Please select an Excel file (.xlsx).'); return; }
+  document.getElementById('errorBox').innerHTML = '';
+  uploadArea.innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(e.target.result, { type:'array', cellDates:false });
+      DATA = parseExcelBudgetPlan(wb);
+      hiddenSeries = {};
+      // Use user-saved default if available, otherwise factory default
+      const savedUserDefault = localStorage.getItem(USER_DEFAULT_KEY);
+      if (savedUserDefault) {
+        try {
+          deserializeCategories(JSON.parse(savedUserDefault));
+          console.log('Loaded user default categories');
+        } catch(e) {
+          console.warn('User default corrupted, using factory default');
+          buildDefaultCategories();
+        }
+      } else {
+        buildDefaultCategories();
+      }
+      // REV3.0: Load AC data from localStorage (not from Excel)
+      loadACFromStorage();
+
+      currentEVFilename = file.name;
+      uploadArea.style.display = 'none';
+      document.getElementById('fileInfo').style.display = 'flex';
+      document.getElementById('fileName').textContent = file.name;
+      document.getElementById('fileSheets').textContent = `(${Object.keys(DATA).length} projects detected)`;
+      // Reset save button to unsaved state (new Excel loaded)
+      const saveBtn = document.getElementById('saveEVBtn');
+      saveBtn.textContent = '💾 Save';
+      saveBtn.style.background = '#2e7d32';
+      document.getElementById('evSaveStatus').textContent = '';
+      document.getElementById('tabs').classList.add('visible');
+      document.getElementById('content').classList.add('visible');
+      initTabs();
+      showOverview();
+    } catch(err) {
+      showError('File parsing error: ' + err.message);
+      uploadArea.innerHTML = `<div class="upload-card" id="excelDropZone">
+        <div class="upload-icon">📊</div><div class="upload-text">Drag & Drop Budget Plan Excel File</div>
+        <div class="upload-hint">Or select a file using the button below (.xlsx)</div>
+        <button class="upload-btn" onclick="document.getElementById('fileInput').click(); event.stopPropagation();">Select File</button>
+      </div><div class="upload-or">OR</div>
+      <div class="upload-card json-card" id="jsonDropZone">
+        <div class="upload-icon">💾</div><div class="upload-text">Drag & Drop JSON Backup File</div>
+        <div class="upload-hint">Or click to browse — restores all data</div>
+        <button class="upload-btn json-btn" onclick="document.getElementById('jsonFileInput').click(); event.stopPropagation();">Import JSON Backup</button>
+        <input type="file" id="jsonFileInput" accept=".json" style="display:none;">
+      </div>`;
+      // Re-bind events for recreated elements
+      const ed = document.getElementById('excelDropZone');
+      ed.addEventListener('click', () => document.getElementById('fileInput').click());
+      ed.addEventListener('dragover', e => { e.preventDefault(); ed.classList.add('dragover'); });
+      ed.addEventListener('dragleave', () => ed.classList.remove('dragover'));
+      ed.addEventListener('drop', e => { e.preventDefault(); ed.classList.remove('dragover'); if(e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]); });
+      const jd = document.getElementById('jsonDropZone');
+      const jfi = document.getElementById('jsonFileInput');
+      jd.addEventListener('click', () => jfi.click());
+      jd.addEventListener('dragover', e => { e.preventDefault(); jd.classList.add('dragover'); });
+      jd.addEventListener('dragleave', () => jd.classList.remove('dragover'));
+      jd.addEventListener('drop', e => { e.preventDefault(); jd.classList.remove('dragover'); if(e.dataTransfer.files[0]) importJSONFile(e.dataTransfer.files[0]); });
+      jfi.addEventListener('change', e => { if(e.target.files[0]) importJSONFile(e.target.files[0]); });
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function showError(msg) { document.getElementById('errorBox').innerHTML = `<div class="error-msg">⚠️ ${msg}</div>`; }
+
+// ===== EV Save & Auto-Restore =====
+let currentEVFilename = '';
+
+function doSaveEV() {
+  if (!DATA) return;
+  const ok = saveEVData(currentEVFilename);
+  const status = document.getElementById('evSaveStatus');
+  if (ok) {
+    status.textContent = '✅ Saved';
+    status.style.color = '#66bb6a';
+    // Update button to show saved state
+    const btn = document.getElementById('saveEVBtn');
+    btn.textContent = '✅ Saved';
+    btn.style.background = '#1b5e20';
+    setTimeout(() => { status.textContent = ''; }, 3000);
+  } else {
+    status.textContent = '❌ Save failed (data may be too large)';
+    status.style.color = '#ef5350';
+  }
+}
+
+function restoreFromStorage() {
+  const saved = loadEVData();
+  if (!saved) return false;
+  DATA = saved;
+  hiddenSeries = {};
+  const savedUserDefault = localStorage.getItem(USER_DEFAULT_KEY);
+  if (savedUserDefault) {
+    try { deserializeCategories(JSON.parse(savedUserDefault)); }
+    catch(e) { buildDefaultCategories(); }
+  } else {
+    buildDefaultCategories();
+  }
+  loadACFromStorage();
+  currentEVFilename = getEVFilename();
+  uploadArea.style.display = 'none';
+  document.getElementById('fileInfo').style.display = 'flex';
+  document.getElementById('fileName').textContent = currentEVFilename;
+  document.getElementById('fileSheets').textContent = `(${Object.keys(DATA).length} projects — from saved data)`;
+  // Show saved state on button
+  const btn = document.getElementById('saveEVBtn');
+  btn.textContent = '✅ Saved';
+  btn.style.background = '#1b5e20';
+  document.getElementById('tabs').classList.add('visible');
+  document.getElementById('content').classList.add('visible');
+  initTabs();
+  showOverview();
+  console.log('EV data restored from localStorage:', Object.keys(DATA).length, 'projects');
+  return true;
+}
+
+// Auto-restore on page load (deferred to ensure all const/let are initialized)
+document.addEventListener('DOMContentLoaded', () => { restoreFromStorage(); });
+
+// ===== Formatting =====
+function formatNum(v) {
+  if (v === 0) return '-';
+  const abs = Math.abs(v);
+  const s = abs >= 1000 ? abs.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}) : abs.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return v < 0 ? `(${s})` : s;
+}
+function formatCompact(v) { const abs = Math.abs(v); return abs >= 1000 ? (v/1000).toFixed(1)+'K' : v.toFixed(0); }
+
+// ===== Tab & Navigation =====
+function initTabs() {
+  const tabsEl = document.getElementById('tabs');
+  tabsEl.innerHTML = '';
+
+  const overviewTab = document.createElement('div');
+  overviewTab.className = 'tab';
+  overviewTab.textContent = 'Overview';
+  overviewTab.onclick = () => showOverview();
+  tabsEl.appendChild(overviewTab);
+
+  Object.keys(DATA).forEach(p => {
+    const tab = document.createElement('div');
+    tab.className = 'tab'; tab.textContent = p; tab.dataset.project = p;
+    tab.onclick = () => showProject(p);
+    tabsEl.appendChild(tab);
+  });
+
+  // AC Input tab (REV3.0)
+  const acTab = document.createElement('div');
+  acTab.className = 'tab';
+  acTab.textContent = '📥 Odoo Data Input';
+  acTab.dataset.project = '__acinput__';
+  acTab.onclick = () => showACInput();
+  tabsEl.appendChild(acTab);
+
+  const catTab = document.createElement('div');
+  catTab.className = 'tab';
+  catTab.textContent = '⚙ Category Setup';
+  catTab.dataset.project = '__catsetup__';
+  catTab.onclick = () => showCategorySetup();
+  tabsEl.appendChild(catTab);
+}
+
+function setActiveTab(name) {
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.textContent === name || t.dataset.project === name);
+  });
+}
+
+function destroyCharts() {
+  Object.values(charts).forEach(c => { try { c.destroy(); } catch(e){} });
+  charts = {};
+}
+
+const MONTH_SORT_IDX = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+function sortMonthLabels(labels) {
+  return [...labels].sort((a, b) => {
+    const [mA, yA] = a.split('-'); const [mB, yB] = b.split('-');
+    const yd = parseInt(yA) - parseInt(yB);
+    return yd !== 0 ? yd : (MONTH_SORT_IDX[mA]||0) - (MONTH_SORT_IDX[mB]||0);
+  });
+}
+function getAllMonthLabels() {
+  const all = new Set();
+  Object.values(DATA).forEach(d => d.months.forEach(m => all.add(m)));
+  return sortMonthLabels(all);
+}
+
+// ===== Overview Tab =====
+function showOverview() {
+  destroyCharts();
+  setActiveTab('Overview');
+  const content = document.getElementById('content');
+  const projects = Object.keys(DATA);
+
+  if (activeCatFilter.size === 0 && CATEGORIES.length > 0) {
+    CATEGORIES.forEach(c => activeCatFilter.add(c.name));
+  }
+  const isCatActive = (catName) => activeCatFilter.has(catName);
+
+  const acMaxDate = getACMaxDate();
+  let evGrandTotal = 0, acGrandTotal = 0;
+  const projSummaries = projects.map(p => {
+    const d = DATA[p]; const catData = computeCategoryData(p);
+    let evCum = 0;
+    const evCumPoints = d.months.map((m, mi) => {
+      evCum += catData.reduce((s,c) => s + (isCatActive(c.name) ? (c.monthly[mi]||0) : 0), 0);
+      return { x: monthLabelToDate(m), y: evCum };
+    });
+    let evVal = 0;
+    if (acMaxDate) {
+      for (const pt of evCumPoints) {
+        if (pt.x <= acMaxDate) evVal = pt.y;
+        else break;
+      }
+    }
+    evGrandTotal += evVal;
+
+    let acVal = 0;
+    const acProj = AC_MAPPING[p];
+    if (acProj) {
+      const allActive = activeCatFilter.size === CATEGORIES.length;
+      const acData = allActive ? getACTotalDaily(acProj) : getACFilteredDaily(acProj, activeCatFilter);
+      if (acData.length > 0) acVal = acData[acData.length - 1].y;
+    }
+    acGrandTotal += acVal;
+    return { name: p, evVal, acVal };
+  });
+
+  let filterHTML = '<div class="cat-filter-bar"><span style="font-size:12px;color:#7899bb;margin-right:4px;">EV Filter:</span>';
+  CATEGORIES.forEach(cat => {
+    const active = isCatActive(cat.name);
+    const style = active
+      ? `background:${cat.color}22;border-color:${cat.color};color:${cat.color}`
+      : `background:#1a2a3a;border-color:#2a3a4a;color:#556677;text-decoration:line-through`;
+    filterHTML += `<span class="cat-chip ${active?'active':''}" style="${style}" onclick="toggleCatFilter('${cat.name}')">${cat.name}</span>`;
+  });
+  filterHTML += '</div>';
+
+  let summaryHTML = filterHTML + '<div class="project-summary">';
+  projSummaries.forEach(s => {
+    const overBudget = s.acVal > 0 && s.acVal > s.evVal;
+    const cardStyle = overBudget ? 'border-color:#e53935;background:#2a1520;' : '';
+    const acColor = overBudget ? '#e53935' : '#ff9800';
+    const acText = s.acVal > 0 ? `AC $${formatNum(s.acVal)}` : 'AC $0';
+    summaryHTML += `<div class="summary-card" style="${cardStyle}"><div class="label">${s.name}${overBudget?' ⚠️':''}</div><div class="value negative">EV $${formatNum(s.evVal)}</div><div style="font-size:11px;color:${acColor};margin-top:4px;font-weight:${overBudget?'bold':'normal'}">${acText}</div></div>`;
+  });
+  const totalOver = acGrandTotal > evGrandTotal;
+  const totalCardStyle = totalOver ? 'border-left:3px solid #e53935;background:#2a1520;' : 'border-left:3px solid #ffffff;';
+  const totalAcColor = totalOver ? '#e53935' : '#ff9800';
+  summaryHTML += `<div class="summary-card" style="${totalCardStyle}"><div class="label" style="font-weight:bold;">TOTAL${totalOver?' ⚠️':''}</div><div class="value negative">EV $${formatNum(evGrandTotal)}</div><div style="font-size:12px;color:${totalAcColor};margin-top:4px;font-weight:bold;">AC $${formatNum(acGrandTotal)}</div></div>`;
+  summaryHTML += '</div>';
+
+  // ===== P&L Summary Section =====
+  let plHTML = '<div class="chart-section" style="margin-top:20px;"><div class="chart-title">P&L Summary (Profit & Loss)</div>';
+  plHTML += '<div class="project-summary">';
+  let plGrandRev = 0, plGrandExp = 0, plGrandACRev = 0, plGrandACExp = 0;
+  projects.forEach(p => {
+    const evRev = getEVRevenue(p);
+    const evExp = getEVExpenseTotal(p);
+    const acRev = getACRevenueTotal(p);
+    const acExp = getACExpenseTotal(p);
+    const evProfit = evRev.total - evExp;
+    const acComputedPL = acRev - acExp;
+    // Adjustment: rounding residual (tiny in REV3.0 without DX column)
+    const acAdj = hasACData(p) ? Math.round((acComputedPL - Math.round(acComputedPL)) * 100) / 100 : 0;
+    const acPL = acComputedPL;
+    plGrandRev += evRev.total; plGrandExp += evExp;
+    plGrandACRev += acRev; plGrandACExp += acExp;
+
+    const evColor = evProfit >= 0 ? '#66bb6a' : '#ef5350';
+    const acPLColor = acPL >= 0 ? '#66bb6a' : '#ef5350';
+    const hasAC = acRev > 0 || acExp > 0;
+    const adjText = hasAC && Math.abs(acAdj) >= 0.005 ? `<div style="color:#ffb74d">Adj $${formatNum(acAdj)}</div>` : '';
+    plHTML += `<div class="summary-card" style="border-left-color:${evColor}">
+      <div class="label">${p}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;font-size:11px;">
+        <div style="color:#7899bb">Plan (EV)</div><div style="color:#7899bb">Actual (AC)</div>
+        <div style="color:#66bb6a">Rev $${formatNum(evRev.total)}</div><div style="color:${acRev>0?'#66bb6a':'#5a7a9a'}">${hasAC?'Rev $'+formatNum(acRev):'-'}</div>
+        <div style="color:#ef5350">Exp $${formatNum(evExp)}</div><div style="color:${acExp>0?'#ef5350':'#5a7a9a'}">${hasAC?'Exp $'+formatNum(acExp):'-'}</div>
+        <div></div>${adjText}
+      </div>
+      <div style="margin-top:6px;font-weight:700;font-size:14px;color:${evColor}">Plan P/L $${formatNum(evProfit)}</div>
+      ${hasAC ? `<div style="font-weight:600;font-size:12px;color:${acPLColor}">AC P/L $${formatNum(acPL)}</div>` : ''}
+    </div>`;
+  });
+  // Grand total P&L
+  const evGrandProfit = plGrandRev - plGrandExp;
+  const evGPColor = evGrandProfit >= 0 ? '#66bb6a' : '#ef5350';
+  const acGrandProfit = plGrandACRev - plGrandACExp;
+  const acGPColor = acGrandProfit >= 0 ? '#66bb6a' : '#ef5350';
+  const hasAnyAC = plGrandACRev > 0 || plGrandACExp > 0;
+  const grandAdj = hasAnyAC ? Math.round((acGrandProfit - Math.round(acGrandProfit)) * 100) / 100 : 0;
+  const grandAdjText = hasAnyAC && Math.abs(grandAdj) >= 0.005 ? `<div style="color:#ffb74d">Adj $${formatNum(grandAdj)}</div>` : '';
+  plHTML += `<div class="summary-card" style="border-left-color:${evGPColor};border-left-width:4px">
+    <div class="label" style="font-weight:bold">TOTAL</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;font-size:11px;">
+      <div style="color:#7899bb">Plan (EV)</div><div style="color:#7899bb">Actual (AC)</div>
+      <div style="color:#66bb6a">Rev $${formatNum(plGrandRev)}</div><div style="color:${hasAnyAC?'#66bb6a':'#5a7a9a'}">${hasAnyAC?'Rev $'+formatNum(plGrandACRev):'-'}</div>
+      <div style="color:#ef5350">Exp $${formatNum(plGrandExp)}</div><div style="color:${hasAnyAC?'#ef5350':'#5a7a9a'}">${hasAnyAC?'Exp $'+formatNum(plGrandACExp):'-'}</div>
+      <div></div>${grandAdjText}
+    </div>
+    <div style="margin-top:6px;font-weight:700;font-size:16px;color:${evGPColor}">Plan P/L $${formatNum(evGrandProfit)}</div>
+    ${hasAnyAC ? `<div style="font-weight:700;font-size:14px;color:${acGPColor}">AC P/L $${formatNum(acGrandProfit)}</div>` : ''}
+  </div>`;
+  plHTML += '</div></div>';
+
+  content.innerHTML = `${summaryHTML}${plHTML}
+    <div class="overview-grid">
+      <div class="overview-card"><h3>Monthly Expense by Project</h3><div class="overview-chart"><canvas id="ov-pl"></canvas></div></div>
+      <div class="overview-card"><h3>Expense by Category</h3><div class="overview-chart"><canvas id="ov-bar"></canvas></div></div>
+      <div class="overview-card"><h3>Plan P&L vs Actual P&L</h3><div class="overview-chart"><canvas id="ov-pl2"></canvas></div>
+        <div style="display:flex;gap:20px;justify-content:center;margin-top:8px;font-size:12px;color:#ccdde8;">
+          <span class="pl2-legend-item" data-dsi="0" style="display:flex;align-items:center;gap:6px;cursor:pointer;"><span style="display:inline-block;width:28px;height:14px;background:#5a8a6a;border:1px solid #8bb89a;border-radius:2px;"></span> Plan P/L <span style="color:#7899bb;font-size:10px;">(thin border)</span></span>
+          <span class="pl2-legend-item" data-dsi="1" style="display:flex;align-items:center;gap:6px;cursor:pointer;"><span style="display:inline-block;width:28px;height:14px;background:#5a8a6a44;border:3px solid #8bb89a;border-radius:2px;"></span> Actual P/L <span style="color:#7899bb;font-size:10px;">(thick border)</span></span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="display:inline-block;width:10px;height:10px;background:#4caf50;border-radius:50%;"></span> Profit</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="display:inline-block;width:10px;height:10px;background:#e53935;border-radius:50%;"></span> Loss</span>
+        </div></div>
+      <div class="overview-card"><h3 style="display:flex;align-items:center;justify-content:space-between;">EV (Earned Value) & AC (Actual Cost)<span class="ac-period-btn${acPeriodOnly?' active':''}" id="ovAcToggle" onclick="toggleACPeriod('overview')">${acPeriodOnly?'📅 AC Period':'📅 Full Year'}</span></h3><div class="overview-chart"><canvas id="ov-cum"></canvas></div>
+        <div style="display:flex;gap:6px;margin-top:10px;">
+          <button onclick="toggleAllOvCum(true)" style="padding:3px 10px;font-size:11px;background:#1a2a3a;color:#8899aa;border:1px solid #2a3a4a;border-radius:4px;cursor:pointer;">Select All</button>
+          <button onclick="toggleAllOvCum(false)" style="padding:3px 10px;font-size:11px;background:#1a2a3a;color:#8899aa;border:1px solid #2a3a4a;border-radius:4px;cursor:pointer;">Deselect All</button>
+        </div>
+        <div class="legend-panel" id="ovCumLegend"></div></div>
+    </div>`;
+
+  const allMonths = getAllMonthLabels();
+
+  const ds1 = projects.map((p,i) => {
+    const d = DATA[p];
+    const catData = computeCategoryData(p);
+    const mapped = allMonths.map(m => {
+      const idx = d.months.indexOf(m);
+      if (idx < 0) return null;
+      return catData.reduce((s, c) => s + (c.monthly[idx] || 0), 0);
+    });
+    return { label:p, data:mapped, borderColor:getColor(i), backgroundColor:getColor(i)+'33', tension:.3, pointRadius:4, pointStyle:getPointStyle(i), borderWidth:2 };
+  });
+  charts.ovPl = new Chart(document.getElementById('ov-pl'), {
+    type:'line', data:{ labels:allMonths, datasets:ds1 },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:true,labels:{color:'#8899aa',font:{size:11},usePointStyle:true}}, tooltip:{mode:'index',intersect:false} }, scales:{ x:{ticks:{color:'#7899bb',font:{size:10}}}, y:{ticks:{color:'#7899bb',callback:v=>'$'+formatCompact(v)},grid:{color:'#1a2a3a'}} } }
+  });
+
+  const catDatasets = CATEGORIES.map((cat, ci) => ({
+    label: cat.name,
+    data: projects.map(p => {
+      const cd = computeCategoryData(p);
+      const found = cd.find(c => c.name === cat.name);
+      return found ? found.total : 0;
+    }),
+    backgroundColor: cat.color + '99', borderColor: cat.color, borderWidth: 1
+  })).filter(ds => ds.data.some(v => v > 0));
+  charts.ovBar = new Chart(document.getElementById('ov-bar'), {
+    type:'bar', data:{ labels:projects, datasets:catDatasets },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{labels:{color:'#8899aa',font:{size:10}}} }, scales:{ x:{stacked:true,ticks:{color:'#7899bb',font:{size:10}}}, y:{stacked:true,ticks:{color:'#7899bb',callback:v=>'$'+formatCompact(v)},grid:{color:'#1a2a3a'}} } }
+  });
+
+  // Plan P&L vs Actual P&L grouped bar chart
+  const plLabels = [...projects, 'TOTAL'];
+  const planPLData = [];
+  const acPLData = [];
+  let plTotalPlan = 0, plTotalAC = 0;
+  projects.forEach(p => {
+    const evRev = getEVRevenue(p);
+    const evExp = getEVExpenseTotal(p);
+    const planPL = evRev.total - evExp;
+    const acRev = getACRevenueTotal(p);
+    const acExp = getACExpenseTotal(p);
+    const acPL = (acRev > 0 || acExp > 0) ? acRev - acExp : null;
+    planPLData.push(planPL);
+    acPLData.push(acPL);
+    plTotalPlan += planPL;
+    if (acPL !== null) plTotalAC += acPL;
+  });
+  const anyACPL = acPLData.some(v => v !== null);
+  planPLData.push(plTotalPlan);
+  acPLData.push(anyACPL ? plTotalAC : null);
+
+  // Compute min/max across all non-null values for baseline lines
+  const allPLVals = [...planPLData, ...acPLData].filter(v => v !== null);
+  const plMin = Math.min(...allPLVals);
+  const plMax = Math.max(...allPLVals);
+
+  // Color scheme: green/red for profit/loss, Plan=solid deep, Actual=lighter+thick border
+  const plDatasets = [{
+    label: 'Plan P/L', data: planPLData,
+    backgroundColor: planPLData.map(v => v >= 0 ? '#2e7d32cc' : '#b71c1ccc'),
+    borderColor: planPLData.map(v => v >= 0 ? '#43a047' : '#e53935'),
+    borderWidth: 1
+  }];
+  if (anyACPL) {
+    plDatasets.push({
+      label: 'Actual P/L', data: acPLData,
+      backgroundColor: acPLData.map(v => v === null ? 'transparent' : (v >= 0 ? '#a5d6a766' : '#ef9a9a66')),
+      borderColor: acPLData.map(v => v === null ? 'transparent' : (v >= 0 ? '#81c784' : '#ef5350')),
+      borderWidth: 2.5,
+      borderDash: [4, 2]
+    });
+  }
+
+  // Plugin to draw min/max dashed baseline lines
+  const plBaselinePlugin = {
+    id: 'plBaselines',
+    afterDraw(chart) {
+      const { ctx, chartArea: { left, right, top, bottom }, scales: { y } } = chart;
+      const drawLine = (val, color, label) => {
+        const yPos = y.getPixelForValue(val);
+        if (yPos < top || yPos > bottom) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.7;
+        ctx.moveTo(left, yPos);
+        ctx.lineTo(right, yPos);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.85;
+        ctx.font = '10px Calibri, sans-serif';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'right';
+        ctx.fillText(label + ' $' + formatCompact(val), right - 4, yPos - 5);
+        ctx.restore();
+      };
+      if (plMax > 0) drawLine(plMax, '#66bb6a', 'Max');
+      if (plMin < 0) drawLine(plMin, '#ef5350', 'Min');
+    }
+  };
+
+  charts.ovPie = new Chart(document.getElementById('ov-pl2'), {
+    type:'bar', data:{ labels:plLabels, datasets:plDatasets },
+    plugins: [plBaselinePlugin],
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{
+        display: false
+        },
+        tooltip:{ callbacks:{ label: ctx => {
+          const v = ctx.parsed.y;
+          return ctx.dataset.label + ': $' + formatNum(v) + (v >= 0 ? ' (Profit)' : ' (Loss)');
+        }}}
+      },
+      scales:{
+        x:{ticks:{color:'#7899bb',font:{size:10}},grid:{display:false}},
+        y:{ticks:{color:'#7899bb',callback:v=>'$'+formatCompact(v)},grid:{color:'#1a2a3a'}}
+      }
+    }
+  });
+
+  // P&L legend click handlers
+  document.querySelectorAll('.pl2-legend-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const dsi = parseInt(el.dataset.dsi);
+      if (!charts.ovPie || dsi >= charts.ovPie.data.datasets.length) return;
+      const vis = charts.ovPie.isDatasetVisible(dsi);
+      charts.ovPie.setDatasetVisibility(dsi, !vis);
+      charts.ovPie.update();
+      el.style.opacity = vis ? '0.35' : '1';
+    });
+  });
+
+  // EV & AC cumulative
+  const ds4 = [];
+  const allCatsActive = activeCatFilter.size === CATEGORIES.length;
+  projects.forEach((p,i) => {
+    const d = DATA[p]; const catData = computeCategoryData(p);
+    let cum = 0;
+    const data = d.months.map((m, mi) => {
+      cum += catData.reduce((s,c) => s + (isCatActive(c.name) ? (c.monthly[mi]||0) : 0), 0);
+      return { x: monthLabelToDate(m), y: cum };
+    });
+    ds4.push({ label:'EV: '+p, data, borderColor:getColor(i), backgroundColor:'transparent', tension:.3, pointRadius:3, pointStyle:getPointStyle(i), borderWidth:2 });
+  });
+  projects.forEach((p,i) => {
+    const acProj = AC_MAPPING[p];
+    if (!acProj) return;
+    const acTotalData = allCatsActive ? getACTotalDaily(acProj) : getACFilteredDaily(acProj, activeCatFilter);
+    if (acTotalData.length > 0 && acTotalData[acTotalData.length-1].y > 0) {
+      ds4.push({ label:'AC: '+p, data:acTotalData, borderColor:getColor(i), backgroundColor:'transparent', stepped:'before', tension:0, pointRadius:0, borderWidth:2, borderDash:[5,3] });
+    }
+  });
+
+  // EV Total
+  const evPerProject = {};
+  ds4.filter(ds => ds.label.startsWith('EV: ')).forEach(ds => {
+    ds.data.forEach(pt => {
+      evPerProject[pt.x] = (evPerProject[pt.x] || 0) + pt.y;
+    });
+  });
+  const evTotalOvData = Object.entries(evPerProject)
+    .map(([x, y]) => ({ x, y }))
+    .sort((a, b) => a.x.localeCompare(b.x));
+  ds4.push({ label:'EV Total', data: evTotalOvData, borderColor:'#ffffff', backgroundColor:'transparent', tension:.3, pointRadius:3, borderWidth:3 });
+
+  // AC Total (filtered)
+  const acAllMerged = {};
+  projects.forEach(p => {
+    const acProj = AC_MAPPING[p];
+    if (!acProj) return;
+    const activeCodes = new Set();
+    if (allCatsActive) {
+      Object.keys(acProj).forEach(c => activeCodes.add(c));
+    } else {
+      const mapping = buildACCategoryMap(acProj);
+      Object.entries(mapping).forEach(([code, catName]) => {
+        if (activeCatFilter.has(catName)) activeCodes.add(code);
+      });
+    }
+    activeCodes.forEach(code => {
+      const daily = acProj[code];
+      if (!daily) return;
+      daily.forEach(d => { acAllMerged[d.date] = (acAllMerged[d.date] || 0) + d.value; });
+    });
+  });
+  const acTotalOvSorted = Object.entries(acAllMerged).map(([date, value]) => ({ date, value })).sort((a, b) => a.date.localeCompare(b.date));
+  let acTotalOvCum = 0;
+  const acTotalOvData = acTotalOvSorted.map(d => { acTotalOvCum += d.value; return { x: d.date, y: acTotalOvCum }; });
+  if (acTotalOvData.length > 0 && acTotalOvData[acTotalOvData.length-1].y > 0) {
+    ds4.push({ label:'AC Total', data: acTotalOvData, borderColor:'#ffffff', backgroundColor:'transparent', stepped:'before', tension:0, pointRadius:0, borderWidth:3, borderDash:[6,3] });
+  }
+
+  const ovXScale = { type:'time', time:{ unit:'month', displayFormats:{ month:'MMM-yy' }, tooltipFormat:'yyyy-MM-dd' }, ticks:{color:'#7899bb',font:{size:10}}, grid:{color:'#1a2a3a22'} };
+  if (acPeriodOnly) {
+    const acMin = getACMinDate();
+    const acMax = getACMaxDate();
+    if (acMax) {
+      const padded = new Date(acMax);
+      padded.setDate(padded.getDate() + 3);
+      ovXScale.max = padded.toISOString().slice(0,10);
+    }
+    if (acMin) {
+      const padded = new Date(acMin);
+      padded.setDate(padded.getDate() - 7);
+      ovXScale.min = padded.toISOString().slice(0,10);
+    }
+  }
+  charts.ovCum = new Chart(document.getElementById('ov-cum'), {
+    type:'line', data:{ datasets:ds4 },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{mode:'nearest',intersect:false,callbacks:{
+        title:ctx=>{ const d=ctx[0]?.raw?.x; return d||''; },
+        label:ctx=>`${ctx.dataset.label}: $${formatNum(ctx.raw.y)}`
+      }} },
+      scales:{
+        x: ovXScale,
+        y:{ ticks:{color:'#7899bb',callback:v=>'$'+formatCompact(v)}, grid:{color:'#1a2a3a'} }
+      }
+    }
+  });
+
+  const ovLegendEl = document.getElementById('ovCumLegend');
+  ovLegendEl.innerHTML = '';
+  const acMaxForOv = acPeriodOnly ? getACMaxDate() : null;
+
+  // Build legend: project items (EV+AC linked) + Total items
+  ds4.forEach((ds, di) => {
+    if (ds.label.includes('Total')) return;
+    if (ds.label.startsWith('AC: ')) return;
+    const projName = ds.label.replace('EV: ', '');
+    const acIdx = ds4.findIndex(d => d.label === 'AC: ' + projName);
+    const isHidden = !!hiddenOvCum[projName];
+    const item = document.createElement('div');
+    item.className = 'legend-item' + (isHidden ? ' hidden' : '');
+    item.dataset.project = projName;
+    // Restore visibility from saved state
+    if (isHidden) {
+      charts.ovCum.setDatasetVisibility(di, false);
+      if (acIdx >= 0) charts.ovCum.setDatasetVisibility(acIdx, false);
+    }
+    const lastPt = ds.data[ds.data.length - 1];
+    let evVal = lastPt ? lastPt.y : 0;
+    if (acMaxForOv) {
+      let v = 0;
+      for (const pt of ds.data) { if (pt.x <= acMaxForOv) v = pt.y; else break; }
+      evVal = v;
+    }
+    let acVal = 0;
+    if (acIdx >= 0) {
+      const acLast = ds4[acIdx].data[ds4[acIdx].data.length - 1];
+      acVal = acLast ? acLast.y : 0;
+    }
+    const dotStyle = `background:${ds.borderColor}`;
+    const acText = acIdx >= 0 ? ` / AC $${formatNum(acVal)}` : '';
+    item.innerHTML = `<span class="dot" style="${dotStyle}"></span>${projName}<span class="amount">EV $${formatNum(evVal)}${acText}</span>`;
+    item.onclick = () => {
+      hiddenOvCum[projName] = !hiddenOvCum[projName];
+      const show = !hiddenOvCum[projName];
+      charts.ovCum.setDatasetVisibility(di, show);
+      if (acIdx >= 0) charts.ovCum.setDatasetVisibility(acIdx, show);
+      charts.ovCum.update();
+      item.classList.toggle('hidden');
+    };
+    ovLegendEl.appendChild(item);
+  });
+
+  // Total items
+  ds4.forEach((ds, di) => {
+    if (!ds.label.includes('Total')) return;
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.dataset.project = ds.label;
+    const lastPt = ds.data[ds.data.length - 1];
+    let displayVal = lastPt ? lastPt.y : 0;
+    if (acMaxForOv && ds.label.startsWith('EV')) {
+      let v = 0;
+      for (const pt of ds.data) { if (pt.x <= acMaxForOv) v = pt.y; else break; }
+      displayVal = v;
+    }
+    const isDashed = ds.borderDash && ds.borderDash.length > 0;
+    const dotStyle = isDashed
+      ? `border:2px dashed ${ds.borderColor};background:transparent`
+      : `background:${ds.borderColor}`;
+    item.innerHTML = `<span class="dot" style="${dotStyle}"></span><b>${ds.label}</b><span class="amount">$${formatNum(displayVal)}</span>`;
+    item.onclick = () => {
+      const vis = charts.ovCum.isDatasetVisible(di);
+      charts.ovCum.setDatasetVisibility(di, !vis);
+      charts.ovCum.update();
+      item.classList.toggle('hidden');
+    };
+    ovLegendEl.appendChild(item);
+  });
+  charts.ovCum.update(); // apply restored visibility
+}
+
+function toggleAllOvCum(show) {
+  if (!charts.ovCum) return;
+  charts.ovCum.data.datasets.forEach((ds, i) => {
+    if (ds.label.includes('Total')) return;
+    charts.ovCum.setDatasetVisibility(i, show);
+  });
+  charts.ovCum.update();
+  document.querySelectorAll('#ovCumLegend .legend-item').forEach(item => {
+    const proj = item.dataset.project;
+    if (proj && proj.includes('Total')) return;
+    if (proj) hiddenOvCum[proj] = !show;
+    if (show) item.classList.remove('hidden');
+    else item.classList.add('hidden');
+  });
+}
+
+// ===== Project Tab =====
+function showProject(name) {
+  destroyCharts();
+  setActiveTab(name);
+  currentProject = name;
+  const d = DATA[name];
+  const catData = computeCategoryData(name);
+  const pt = computeProjectTotal(name);
+
+  if (activeCatFilter.size === 0 && CATEGORIES.length > 0) {
+    CATEGORIES.forEach(c => activeCatFilter.add(c.name));
+  }
+
+  let filteredTotal = 0;
+  catData.forEach(c => { if (activeCatFilter.has(c.name)) filteredTotal += c.total; });
+
+  const catCards = catData.map(c => {
+    const active = activeCatFilter.has(c.name);
+    const style = active
+      ? `border-left-color:${c.color};cursor:pointer;`
+      : `border-left-color:${c.color};cursor:pointer;opacity:0.35;`;
+    return `<div class="summary-card" style="${style}" onclick="toggleCatFilterProject('${c.name}')">
+      <div class="label">${c.name}${!active?' (OFF)':''}</div>
+      <div class="value negative">$${formatNum(c.total)}</div>
+    </div>`;
+  }).join('');
+
+  const content = document.getElementById('content');
+  content.innerHTML = `
+    <div class="project-summary">
+      <div class="summary-card"><div class="label">Total Expense (Budget)</div><div class="value negative">$${formatNum(filteredTotal)}</div><div style="font-size:11px;color:#7899bb;margin-top:4px;">Click category cards to include/exclude from EV</div></div>
+      ${catCards}
+    </div>
+    <div class="chart-section" id="mainChartCapture">
+      <div class="chart-title" style="display:flex;align-items:center;justify-content:space-between;">
+        <span><span id="mainChartProjectName" style="color:#ffffff;font-weight:bold;">${name}</span> — Accumulative Expense (EV) by Category</span>
+        <span style="display:flex;align-items:center;gap:10px;">
+          <button onclick="captureMainChart()" style="padding:3px 10px;font-size:11px;background:#1a2a3a;color:#8899aa;border:1px solid #2a3a4a;border-radius:4px;cursor:pointer;" title="Save as image">📷 Screenshot</button>
+          <label style="font-size:11px;color:#7899bb;cursor:pointer;display:flex;align-items:center;gap:4px;">
+            <input type="checkbox" id="dualAxisToggle" ${dualYAxis?'checked':''} onchange="toggleDualAxis()"> Dual Y-Axis
+          </label>
+          <span class="ac-period-btn${acPeriodOnly?' active':''}" id="projAcToggle" onclick="toggleACPeriod('project')">${acPeriodOnly?'📅 AC Period':'📅 Full Year'}</span>
+        </span>
+      </div>
+      <div class="chart-container"><canvas id="mainChart"></canvas></div>
+      <div style="display:flex;gap:6px;margin-top:10px;">
+        <button onclick="toggleAllLegend(true)" style="padding:3px 10px;font-size:11px;background:#1a2a3a;color:#8899aa;border:1px solid #2a3a4a;border-radius:4px;cursor:pointer;">Select All</button>
+        <button onclick="toggleAllLegend(false)" style="padding:3px 10px;font-size:11px;background:#1a2a3a;color:#8899aa;border:1px solid #2a3a4a;border-radius:4px;cursor:pointer;">Deselect All</button>
+      </div>
+      <div class="legend-panel" id="mainLegend"></div>
+    </div>
+    <div class="chart-section">
+      <div class="chart-title">Category Total Breakdown</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="chart-container" style="height:300px"><canvas id="pieChart"></canvas></div>
+        <div class="chart-container" style="height:300px"><canvas id="hbarChart"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-section">
+      <div class="chart-title">Monthly Expense Detail Table</div>
+      <div class="table-section" id="dataTable"></div>
+    </div>`;
+
+  renderMainChart(name, 'line');
+  renderPieChart(name);
+  renderHBarChart(name);
+  renderTable(name);
+}
+
+function renderMainChart(name, type) {
+  if(charts.main) charts.main.destroy();
+  const d = DATA[name];
+  const catData = computeCategoryData(name);
+  const acProj = AC_MAPPING[name];
+
+  const datasets = [];
+  let catIdx = 0;
+  catData.forEach((cat, i) => {
+    if (!activeCatFilter.has(cat.name)) return;
+    const hidden = hiddenSeries[name + '::' + cat.name] || false;
+    let cum = 0;
+    const data = d.months.map((m, mi) => {
+      cum += cat.monthly[mi];
+      return { x: monthLabelToDate(m), y: cum };
+    });
+    datasets.push({
+      label: 'EV: ' + cat.name, data,
+      borderColor: cat.color, backgroundColor: 'transparent',
+      tension:.3, pointRadius: 4, pointStyle: getPointStyle(i), borderWidth: 2,
+      hidden, fill: false
+    });
+    catIdx++;
+  });
+
+  const acCatFinals = {};
+  if (acProj) {
+    CATEGORIES.forEach((cat, i) => {
+      if (!activeCatFilter.has(cat.name)) return;
+      const matchedCodes = getACCodesForCategory(cat, acProj);
+      if (matchedCodes.length === 0) return;
+      const acCumData = getACCategoryDaily(acProj, matchedCodes);
+      if (acCumData.length === 0 || acCumData[acCumData.length - 1].y === 0) return;
+      acCatFinals[cat.name] = acCumData[acCumData.length - 1].y;
+      const hidden = hiddenSeries[name + '::' + cat.name] || false;
+      datasets.push({
+        label: 'AC: ' + cat.name, data: acCumData,
+        borderColor: cat.color, backgroundColor: 'transparent',
+        stepped: 'before', tension: 0, pointRadius: 0, borderWidth: 2,
+        borderDash: [5, 3], hidden, fill: false
+      });
+    });
+  }
+
+  let evCum = 0;
+  const evTotalData = d.months.map((m, mi) => {
+    let mt = 0; catData.forEach(cat => { if (activeCatFilter.has(cat.name)) mt += cat.monthly[mi]; });
+    evCum += mt;
+    return { x: monthLabelToDate(m), y: evCum };
+  });
+  datasets.push({
+    label: 'EV Total', data: evTotalData,
+    borderColor: '#ffffff', backgroundColor: 'transparent',
+    tension:.3, pointRadius: 3, borderWidth: 2.5, hidden: false, fill: false,
+    yAxisID: dualYAxis ? 'y2' : 'y'
+  });
+
+  let acFinalVal = 0;
+  if (acProj) {
+    const allActive = activeCatFilter.size === CATEGORIES.length;
+    const acTotalData = allActive ? getACTotalDaily(acProj) : getACFilteredDaily(acProj, activeCatFilter);
+    if (acTotalData.length > 0) {
+      acFinalVal = acTotalData[acTotalData.length - 1].y;
+      if (acFinalVal > 0) {
+        datasets.push({
+          label: 'AC Total', data: acTotalData,
+          borderColor: '#ffffff', backgroundColor: 'transparent',
+          stepped: 'before', tension: 0, pointRadius: 0, borderWidth: 2.5,
+          borderDash: [6, 3], hidden: false, fill: false,
+          yAxisID: dualYAxis ? 'y2' : 'y'
+        });
+      }
+    }
+  }
+
+  const mainXScale = { type:'time', time:{ unit:'month', displayFormats:{ month:'MMM-yy' }, tooltipFormat:'yyyy-MM-dd' }, ticks:{color:'#7899bb',font:{size:11}}, grid:{color:'#1a2a3a22'} };
+  if (acPeriodOnly) {
+    const acMin = getACMinDate();
+    const acMax = getACMaxDate();
+    if (acMax) {
+      const padded = new Date(acMax);
+      padded.setDate(padded.getDate() + 3);
+      mainXScale.max = padded.toISOString().slice(0,10);
+    }
+    if (acMin) {
+      const padded = new Date(acMin);
+      padded.setDate(padded.getDate() - 7);
+      mainXScale.min = padded.toISOString().slice(0,10);
+    }
+  }
+  charts.main = new Chart(document.getElementById('mainChart'), {
+    type: 'line', data: { datasets },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{mode:'nearest',intersect:false, callbacks:{
+        title: ctx => { const d = ctx[0]?.raw?.x; return d || ''; },
+        label: ctx => `${ctx.dataset.label}: $${formatNum(ctx.raw.y)}`
+      }} },
+      scales: Object.assign({
+        x: mainXScale,
+        y:{ position:'left', ticks:{color:'#7899bb',callback:v=>'$'+formatCompact(v)}, grid:{color:'#1a2a3a'} }
+      }, dualYAxis ? {
+        y2:{ position:'right', ticks:{color:'#ffffff99',callback:v=>'$'+formatCompact(v)}, grid:{drawOnChartArea:false} }
+      } : {}),
+      interaction:{mode:'nearest',axis:'x',intersect:false}
+    }
+  });
+
+  const acMaxDate = acPeriodOnly ? getACMaxDate() : null;
+
+  function getEVAtDate(evDataPoints, cutoffDate) {
+    if (!cutoffDate || !evDataPoints || evDataPoints.length === 0) return null;
+    let lastVal = 0;
+    for (const pt of evDataPoints) {
+      if (pt.x <= cutoffDate) lastVal = pt.y;
+      else break;
+    }
+    return lastVal;
+  }
+
+  const evCatCumData = {};
+  catData.forEach(cat => {
+    if (!activeCatFilter.has(cat.name)) return;
+    let cum = 0;
+    evCatCumData[cat.name] = d.months.map((m, mi) => {
+      cum += cat.monthly[mi];
+      return { x: monthLabelToDate(m), y: cum };
+    });
+  });
+
+  const legendEl = document.getElementById('mainLegend');
+  legendEl.innerHTML = '';
+  catData.forEach((cat, i) => {
+    if (!activeCatFilter.has(cat.name)) return;
+    const key = name + '::' + cat.name;
+    const item = document.createElement('div');
+    item.className = 'legend-item' + (hiddenSeries[key] ? ' hidden' : '');
+    const acVal = acCatFinals[cat.name];
+    const acText = acVal ? ` / AC $${formatNum(acVal)}` : '';
+    const evDisplayVal = acMaxDate ? getEVAtDate(evCatCumData[cat.name], acMaxDate) : cat.total;
+    item.innerHTML = `${legendMarkerSVG(cat.color, i)}${cat.name}<span class="amount">EV $${formatNum(evDisplayVal)}${acText}</span>`;
+    item.onclick = () => {
+      hiddenSeries[key] = !hiddenSeries[key];
+      charts.main.data.datasets.forEach((ds, di) => {
+        if (ds.label === 'EV: ' + cat.name || ds.label === 'AC: ' + cat.name) {
+          charts.main.setDatasetVisibility(di, !hiddenSeries[key]);
+        }
+      });
+      charts.main.update();
+      item.classList.toggle('hidden');
+    };
+    legendEl.appendChild(item);
+  });
+  const evTotalDisplay = acMaxDate ? getEVAtDate(evTotalData, acMaxDate) : evCum;
+  const evItem = document.createElement('div');
+  evItem.className = 'legend-item';
+  evItem.innerHTML = `<span class="dot" style="background:#ffffff;border:1px solid #555"></span><b>EV Total</b><span class="amount">$${formatNum(evTotalDisplay)}</span>`;
+  evItem.onclick = () => {
+    const ci = charts.main.data.datasets.findIndex(ds => ds.label === 'EV Total');
+    if(ci>=0){ const vis = charts.main.isDatasetVisible(ci); charts.main.setDatasetVisibility(ci, !vis); charts.main.update(); evItem.classList.toggle('hidden'); }
+  };
+  legendEl.appendChild(evItem);
+  if (acFinalVal > 0) {
+    const acItem = document.createElement('div');
+    acItem.className = 'legend-item';
+    acItem.innerHTML = `<span class="dot" style="border:2px dashed #ffffff;background:transparent"></span><b>AC Total</b><span class="amount">$${formatNum(acFinalVal)}</span>`;
+    acItem.onclick = () => {
+      const ci = charts.main.data.datasets.findIndex(ds => ds.label === 'AC Total');
+      if(ci>=0){ const vis = charts.main.isDatasetVisible(ci); charts.main.setDatasetVisibility(ci, !vis); charts.main.update(); acItem.classList.toggle('hidden'); }
+    };
+    legendEl.appendChild(acItem);
+  }
+}
+
+function switchChartType(chartId, type) {
+  document.querySelectorAll('.chart-type-btn').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+  if(chartId==='main') renderMainChart(currentProject, type);
+}
+
+function captureMainChart() {
+  const el = document.getElementById('mainChartCapture');
+  if (!el) return;
+  const btn = el.querySelector('button[onclick*="captureMainChart"]');
+  if (btn) btn.style.display = 'none';
+  html2canvas(el, {
+    backgroundColor: '#0d1b2a',
+    scale: 2,
+    useCORS: true
+  }).then(canvas => {
+    if (btn) btn.style.display = '';
+    canvas.toBlob(blob => {
+      if (!blob) { alert('Screenshot failed'); return; }
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => {
+        // Brief visual feedback
+        if (btn) { const orig = btn.textContent; btn.textContent = '✅ Copied!'; setTimeout(() => btn.textContent = orig, 1500); }
+      }).catch(() => {
+        // Fallback: download if clipboard not available
+        const link = document.createElement('a');
+        const projName = (document.getElementById('mainChartProjectName')?.textContent || 'chart').replace(/[^a-zA-Z0-9_-]/g, '_');
+        link.download = `EVA_${projName}_${new Date().toISOString().slice(0,10)}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }, 'image/png');
+  }).catch(() => {
+    if (btn) btn.style.display = '';
+    alert('Screenshot failed');
+  });
+}
+
+function toggleAllLegend(show) {
+  if (!charts.main) return;
+  const chart = charts.main;
+  chart.data.datasets.forEach((ds, i) => {
+    if (ds.label === 'EV Total' || ds.label === 'AC Total') return; // Total is always visible
+    chart.setDatasetVisibility(i, show);
+  });
+  // Update hiddenSeries state & legend items (skip Totals)
+  const name = currentProject;
+  const legendItems = document.querySelectorAll('#mainLegend .legend-item');
+  legendItems.forEach(item => {
+    if (item.querySelector('b')) return; // Total items have <b> tag
+    if (show) item.classList.remove('hidden');
+    else item.classList.add('hidden');
+  });
+  if (name) {
+    const catData = computeCategoryData(name);
+    catData.forEach(cat => {
+      const key = name + '::' + cat.name;
+      hiddenSeries[key] = !show;
+    });
+  }
+  chart.update();
+}
+
+function toggleCatFilter(catName) {
+  if (activeCatFilter.has(catName)) activeCatFilter.delete(catName);
+  else activeCatFilter.add(catName);
+  showOverview();
+}
+
+function toggleCatFilterProject(catName) {
+  if (activeCatFilter.has(catName)) activeCatFilter.delete(catName);
+  else activeCatFilter.add(catName);
+  if (currentProject) showProject(currentProject);
+}
+
+function toggleACPeriod(source) {
+  acPeriodOnly = !acPeriodOnly;
+  document.querySelectorAll('.ac-period-btn').forEach(btn => {
+    btn.classList.toggle('active', acPeriodOnly);
+    btn.textContent = acPeriodOnly ? '📅 AC Period' : '📅 Full Year';
+  });
+  if (source === 'overview') showOverview();
+  else if (source === 'project' && currentProject) showProject(currentProject);
+}
+
+function toggleDualAxis() {
+  dualYAxis = !dualYAxis;
+  if (currentProject) renderMainChart(currentProject, 'line');
+}
+
+function renderPieChart(name) {
+  const catData = computeCategoryData(name);
+  charts.pie = new Chart(document.getElementById('pieChart'), {
+    type:'doughnut', data:{ labels:catData.map(c=>c.name), datasets:[{ data:catData.map(c=>c.total), backgroundColor:catData.map(c=>c.color), borderColor:'#162636', borderWidth:2 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{position:'right',labels:{color:'#8899aa',font:{size:10},padding:8}}, tooltip:{callbacks:{label:ctx=>`${ctx.label}: $${formatNum(ctx.raw)}`}} } }
+  });
+}
+
+function renderHBarChart(name) {
+  const d = DATA[name];
+  const assignedCodes = new Set();
+  CATEGORIES.forEach(c => c.accountCodes.forEach(code => assignedCodes.add(code)));
+  const items = d.accounts.filter(a => assignedCodes.has(a.code) && Math.abs(a.total) > 0);
+  items.sort((a,b) => Math.abs(b.total) - Math.abs(a.total));
+  const top = items.slice(0, 15);
+  const codeToColor = {};
+  CATEGORIES.forEach(cat => cat.accountCodes.forEach(code => { codeToColor[code] = cat.color; }));
+
+  charts.hbar = new Chart(document.getElementById('hbarChart'), {
+    type:'bar', data:{
+      labels: top.map(a => { const l = a.label; return l.length > 35 ? l.substring(0,35)+'...' : l; }),
+      datasets:[{ data: top.map(a=>Math.abs(a.total)), backgroundColor: top.map(a => (codeToColor[a.code]||'#546e7a')+'cc'), borderColor: top.map(a => codeToColor[a.code]||'#546e7a'), borderWidth:1 }]
+    },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>'$'+formatNum(ctx.raw)}}}, scales:{x:{ticks:{color:'#7899bb',callback:v=>'$'+formatCompact(v)},grid:{color:'#1a2a3a'}},y:{ticks:{color:'#8899aa',font:{size:10}}}} }
+  });
+}
+
+function renderTable(name) {
+  const d = DATA[name];
+  const catData = computeCategoryData(name);
+  let html = '<table><thead><tr><th>Category / Account</th>';
+  d.months.forEach(m => html += `<th>${m}</th>`);
+  html += '<th class="total-col">Total</th></tr></thead><tbody>';
+
+  catData.forEach(cat => {
+    html += `<tr style="background:#162636"><td style="font-weight:600;color:${cat.color}">${cat.name}</td>`;
+    cat.monthly.forEach(v => html += `<td style="font-weight:600">${v?'$'+formatNum(v):'-'}</td>`);
+    html += `<td class="total-col">$${formatNum(cat.total)}</td></tr>`;
+
+    const catObj = CATEGORIES.find(c => c.name === cat.name);
+    if (catObj) {
+      const accts = d.accounts.filter(a => catObj.accountCodes.has(a.code) && (Math.abs(a.total) > 0 || a.monthly.some(v => v !== 0)));
+      accts.sort((a,b) => Math.abs(b.total) - Math.abs(a.total));
+      accts.forEach(acc => {
+        html += `<tr><td style="padding-left:24px;color:#8899aa">${acc.label}</td>`;
+        acc.monthly.forEach(v => html += `<td>${v?'$'+formatNum(Math.abs(v)):'-'}</td>`);
+        html += `<td class="total-col">$${formatNum(Math.abs(acc.total))}</td></tr>`;
+      });
+    }
+  });
+
+  const grandMonthly = new Array(d.months.length).fill(0);
+  let grandTotal = 0;
+  catData.forEach(c => { c.monthly.forEach((v,i) => grandMonthly[i] += v); grandTotal += c.total; });
+  html += `<tr style="background:#1a2a3a;border-top:2px solid #1e88e5"><td style="font-weight:700;color:#64b5f6">TOTAL</td>`;
+  grandMonthly.forEach(v => html += `<td style="font-weight:700;color:#64b5f6">${v?'$'+formatNum(v):'-'}</td>`);
+  html += `<td class="total-col" style="font-weight:700">$${formatNum(grandTotal)}</td></tr>`;
+
+  html += '</tbody></table>';
+  document.getElementById('dataTable').innerHTML = html;
+}
+
+// ===== Category Setup Tab =====
+function showCategorySetup() {
+  destroyCharts();
+  setActiveTab('__catsetup__');
+  const content = document.getElementById('content');
+  const accountInfo = getAccountInfo();
+  const activeCodes = getActiveAccountCodes();
+
+  content.innerHTML = `
+    <div style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <h2 style="font-size:18px;color:#90caf9;margin-bottom:4px">Category Setup</h2>
+        <p style="font-size:12px;color:#7899bb">Edit category names and assign account items to each category. Only accounts with budget data are shown.</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select id="presetSelect" style="background:#1a2a3a;color:#90caf9;border:1px solid #2a3a4a;border-radius:4px;padding:4px 8px;font-size:12px;"><option value="">-- Saved Presets --</option></select>
+        <button style="background:#2a4a6a;color:#90caf9;border:none;border-radius:4px;padding:5px 12px;font-size:12px;cursor:pointer;" onclick="loadPreset()">Load</button>
+        <button style="background:#2a4a6a;color:#90caf9;border:none;border-radius:4px;padding:5px 12px;font-size:12px;cursor:pointer;" onclick="savePresetPrompt()">Save</button>
+        <button style="background:#4a2a2a;color:#ef9a9a;border:none;border-radius:4px;padding:5px 12px;font-size:12px;cursor:pointer;" onclick="deletePreset()">Delete</button>
+        <button style="background:#37474f;color:#ffab91;border:1px solid #ff7043;border-radius:4px;padding:5px 12px;font-size:12px;cursor:pointer;" onclick="resetToDefault()">⟲ Reset</button>
+        <button style="background:#1b5e20;color:#a5d6a7;border:1px solid #43a047;border-radius:4px;padding:5px 12px;font-size:12px;cursor:pointer;" onclick="saveAsUserDefault()">★ Set as My Default</button>
+        <button style="background:#4a2a2a;color:#ef9a9a;border:none;border-radius:4px;padding:5px 12px;font-size:12px;cursor:pointer;" onclick="clearUserDefault()">✕ Clear My Default</button>
+        <span id="userDefaultIndicator" style="margin-left:4px;"></span>
+        <button class="apply-btn" onclick="applyCategories()">Apply to Charts</button>
+      </div>
+    </div>
+    <div class="cat-setup">
+      <div class="cat-panel" id="catListPanel" style="flex:2">
+        <h3>Categories</h3>
+        <div id="catList"></div>
+        <div class="add-cat-btn" onclick="addNewCategory()">+ Add New Category</div>
+      </div>
+      <div class="cat-panel" id="unassignedPanel" style="flex:1">
+        <h3>Unassigned Accounts</h3>
+        <div id="unassignedList"></div>
+      </div>
+    </div>`;
+
+  renderCategoryList();
+  renderUnassignedList();
+  populatePresetDropdown();
+  updateUserDefaultIndicator();
+}
+
+function renderCategoryList() {
+  const el = document.getElementById('catList');
+  if (!el) return;
+  const accountInfo = getAccountInfo();
+
+  el.innerHTML = CATEGORIES.map((cat, ci) => {
+    const codesArr = [...cat.accountCodes];
+    const itemsHTML = codesArr.map(code => {
+      const name = accountInfo[code] || code;
+      const shortName = name.length > 40 ? name.substring(0,40)+'...' : name;
+      return `<div class="cat-item"><span>${shortName}</span><span class="remove-item" onclick="removeAccountFromCat(${ci},'${code}')">&times;</span></div>`;
+    }).join('');
+
+    const assigned = new Set();
+    CATEGORIES.forEach(c => c.accountCodes.forEach(code => assigned.add(code)));
+    const activeCodes = getActiveAccountCodes();
+    const available = [...activeCodes].filter(code => !assigned.has(code)).sort();
+
+    const optionsHTML = available.map(code => {
+      const name = accountInfo[code] || code;
+      return `<option value="${code}">${name}</option>`;
+    }).join('');
+
+    return `<div class="cat-group">
+      <div class="cat-group-header">
+        <input type="color" value="${cat.color}" onchange="CATEGORIES[${ci}].color=this.value">
+        <input type="text" value="${cat.name}" onchange="CATEGORIES[${ci}].name=this.value" placeholder="Category name">
+        <button class="del-btn" onclick="deleteCategory(${ci})">Delete</button>
+      </div>
+      <div class="cat-items">${itemsHTML || '<span style="color:#5a7a9a;font-size:11px">No accounts assigned</span>'}</div>
+      <div class="add-account-row">
+        <select id="addSel${ci}"><option value="">-- Add Account --</option>${optionsHTML}</select>
+        <button onclick="addAccountToCat(${ci})">Add</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderUnassignedList() {
+  const el = document.getElementById('unassignedList');
+  if (!el) return;
+  const accountInfo = getAccountInfo();
+  const assigned = new Set();
+  CATEGORIES.forEach(c => c.accountCodes.forEach(code => assigned.add(code)));
+  const activeCodes = [...getActiveAccountCodes()].filter(code => !assigned.has(code)).sort();
+
+  if (activeCodes.length === 0) {
+    el.innerHTML = '<div style="color:#5a7a9a;font-size:12px;padding:8px">All accounts have been assigned</div>';
+    return;
+  }
+
+  el.innerHTML = activeCodes.map(code => {
+    const name = accountInfo[code] || code;
+    let total = 0;
+    Object.values(DATA).forEach(d => {
+      d.accounts.forEach(a => { if (a.code === code) total += Math.abs(a.total); });
+    });
+    return `<div class="unassigned-item"><span class="code">${code}</span><span>${name.replace(/^\d{5,6}\s*/, '')}</span><span class="val">$${formatNum(total)}</span></div>`;
+  }).join('');
+}
+
+function addAccountToCat(catIdx) {
+  const sel = document.getElementById('addSel' + catIdx);
+  if (!sel || !sel.value) return;
+  CATEGORIES.forEach(c => c.accountCodes.delete(sel.value));
+  CATEGORIES[catIdx].accountCodes.add(sel.value);
+  renderCategoryList();
+  renderUnassignedList();
+}
+
+function removeAccountFromCat(catIdx, code) {
+  CATEGORIES[catIdx].accountCodes.delete(code);
+  renderCategoryList();
+  renderUnassignedList();
+}
+
+function deleteCategory(catIdx) {
+  CATEGORIES.splice(catIdx, 1);
+  renderCategoryList();
+  renderUnassignedList();
+}
+
+function addNewCategory() {
+  CATEGORIES.push({ name: 'New Category', color: getColor(CATEGORIES.length), prefixes: [], accountCodes: new Set() });
+  renderCategoryList();
+  renderUnassignedList();
+}
+
+function applyCategories() {
+  hiddenSeries = {};
+  showOverview();
+}
+
+// ===== Category Preset Save/Load (localStorage) =====
+const PRESET_STORAGE_KEY = 'eva_category_presets';
+const USER_DEFAULT_KEY = 'eva_user_default_categories';
+
+function getPresets() {
+  try { return JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY)) || {}; } catch(e) { return {}; }
+}
+
+function savePresets(presets) {
+  localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(presets));
+}
+
+function serializeCategories() {
+  return CATEGORIES.map(c => ({
+    name: c.name, color: c.color, prefixes: c.prefixes || [],
+    codes: [...c.accountCodes]
+  }));
+}
+
+function deserializeCategories(arr) {
+  const allCodes = new Set();
+  Object.values(DATA).forEach(d => d.accounts.forEach(a => allCodes.add(a.code)));
+  CATEGORIES = arr.map(c => ({
+    name: c.name, color: c.color, prefixes: c.prefixes || [],
+    accountCodes: new Set((c.codes || []).filter(code => allCodes.has(code)))
+  }));
+}
+
+function populatePresetDropdown() {
+  const sel = document.getElementById('presetSelect');
+  if (!sel) return;
+  const presets = getPresets();
+  const names = Object.keys(presets).sort();
+  sel.innerHTML = '<option value="">-- Saved Presets --</option>' +
+    names.map(n => `<option value="${n}">${n}</option>`).join('');
+}
+
+function savePresetPrompt() {
+  const name = prompt('Enter preset name:');
+  if (!name || !name.trim()) return;
+  const presets = getPresets();
+  if (presets[name.trim()] && !confirm(`"${name.trim()}" already exists. Overwrite?`)) return;
+  presets[name.trim()] = serializeCategories();
+  savePresets(presets);
+  populatePresetDropdown();
+  const sel = document.getElementById('presetSelect');
+  if (sel) sel.value = name.trim();
+  alert(`Preset "${name.trim()}" saved.`);
+}
+
+function loadPreset() {
+  const sel = document.getElementById('presetSelect');
+  if (!sel || !sel.value) { alert('Select a preset to load.'); return; }
+  const presets = getPresets();
+  const data = presets[sel.value];
+  if (!data) { alert('Preset not found.'); return; }
+  deserializeCategories(data);
+  activeCatFilter = new Set();
+  CATEGORIES.forEach(c => activeCatFilter.add(c.name));
+  renderCategoryList();
+  renderUnassignedList();
+}
+
+function deletePreset() {
+  const sel = document.getElementById('presetSelect');
+  if (!sel || !sel.value) { alert('Select a preset to delete.'); return; }
+  if (!confirm(`Delete preset "${sel.value}"?`)) return;
+  const presets = getPresets();
+  delete presets[sel.value];
+  savePresets(presets);
+  populatePresetDropdown();
+}
+
+function resetToDefault() {
+  const hasUserDefault = !!localStorage.getItem(USER_DEFAULT_KEY);
+  let choice;
+  if (hasUserDefault) {
+    choice = prompt('Reset to:\n  1 = My Default (user-saved)\n  2 = Factory Default (original)\n\nEnter 1 or 2:');
+    if (!choice) return;
+    choice = choice.trim();
+    if (choice !== '1' && choice !== '2') { alert('Please enter 1 or 2.'); return; }
+  } else {
+    if (!confirm('Reset all categories to factory default? Current changes will be lost.')) return;
+    choice = '2';
+  }
+
+  if (choice === '1') {
+    try {
+      const saved = JSON.parse(localStorage.getItem(USER_DEFAULT_KEY));
+      deserializeCategories(saved);
+    } catch(e) {
+      alert('User default is corrupted. Falling back to factory default.');
+      buildDefaultCategories();
+    }
+  } else {
+    buildDefaultCategories();
+  }
+  activeCatFilter = new Set();
+  CATEGORIES.forEach(c => activeCatFilter.add(c.name));
+  renderCategoryList();
+  renderUnassignedList();
+}
+
+function saveAsUserDefault() {
+  if (!confirm('Save current categories as your personal default?\nThis will be used when you choose "My Default" in Reset.')) return;
+  localStorage.setItem(USER_DEFAULT_KEY, JSON.stringify(serializeCategories()));
+  alert('Saved as your default.');
+  updateUserDefaultIndicator();
+}
+
+function clearUserDefault() {
+  if (!confirm('Remove your personal default? Reset will only offer Factory Default after this.')) return;
+  localStorage.removeItem(USER_DEFAULT_KEY);
+  alert('Personal default removed.');
+  updateUserDefaultIndicator();
+}
+
+function updateUserDefaultIndicator() {
+  const indicator = document.getElementById('userDefaultIndicator');
+  if (!indicator) return;
+  const hasUD = !!localStorage.getItem(USER_DEFAULT_KEY);
+  indicator.innerHTML = hasUD
+    ? '<span style="color:#66bb6a;font-size:11px;">✔ My Default is saved</span>'
+    : '<span style="color:#5a7a9a;font-size:11px;">No personal default set</span>';
+}
+
+// ===== Odoo Data Input Tab (REV3.0) =====
+function showACInput() {
+  destroyCharts();
+  setActiveTab('__acinput__');
+  const content = document.getElementById('content');
+
+  const store = getACStore();
+  const projCodes = getACProjectCodes();
+  const projMap = getACProjectMap();
+  const budgetProjects = DATA ? Object.keys(DATA) : [];
+
+  // Stats
+  const totalEntries = store.length;
+  const totalAmount = store.reduce((s, e) => s + e.amount, 0);
+  const uniqueProjects = Object.keys(projCodes).length;
+  const uniqueAccounts = new Set(store.map(e => e.accountCode)).size;
+  const mappedCount = Object.keys(projCodes).filter(c => projMap[c]).length;
+
+  content.innerHTML = `
+    <div style="margin-bottom:16px;">
+      <h2 style="font-size:18px;color:#ff9800;margin-bottom:4px;">📥 Odoo Data Input</h2>
+      <p style="font-size:12px;color:#7899bb;">Paste actual cost data from Excel or accounting system. Data is stored in browser and persists between sessions.</p>
+    </div>
+
+    <div class="ac-stats-row">
+      <div class="ac-stat"><div class="num">${totalEntries.toLocaleString()}</div><div class="lbl">Entries</div></div>
+      <div class="ac-stat"><div class="num">${uniqueProjects}</div><div class="lbl">Projects</div></div>
+      <div class="ac-stat"><div class="num">${uniqueAccounts}</div><div class="lbl">Accounts</div></div>
+      <div class="ac-stat"><div class="num">$${formatCompact(totalAmount)}</div><div class="lbl">Total AC</div></div>
+      <div class="ac-stat"><div class="num">${mappedCount}/${uniqueProjects}</div><div class="lbl">Mapped</div></div>
+    </div>
+
+    <div class="ac-input-layout">
+      <div class="ac-input-panel" style="flex:2;">
+        <h3>📄 AC HTML File Upload (Recommended)</h3>
+        <div class="ac-format-hint">
+          Save the Odoo P&L dashboard as an <b>HTML file (.html)</b> and upload it.<br>
+          Automatically parses date headers + project/account rows from the table and extracts <b>daily data</b> accurately.
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;margin-top:8px;">
+          <button class="ac-btn primary" onclick="document.getElementById('acFileInput').click();" style="font-size:14px;padding:10px 24px;">📄 Upload AC HTML File</button>
+          <input type="file" id="acFileInput" accept=".html,.htm,.txt,.csv,.tsv" style="display:none;" onchange="handleACFileUpload(this)">
+          <span id="acFileName" style="font-size:12px;color:#7899bb;"></span>
+        </div>
+        <div id="acFileResult" style="margin-top:12px;"></div>
+
+        <div class="ac-btn-row" style="margin-top:16px;">
+          <button class="ac-btn secondary" onclick="exportACData()">📤 Export TSV</button>
+          <button class="ac-btn danger" onclick="clearAllACData()">🗑 Clear All AC Data</button>
+          <button class="ac-btn danger" onclick="clearAllAppData()" style="background:#b71c1c44;color:#ff8a80;border-color:#b71c1c66;">🗑 Clear ALL Data</button>
+        </div>
+
+        <h3 style="margin-top:24px;">Project Mapping</h3>
+        <p style="font-size:11px;color:#5a7a9a;margin-bottom:8px;">Map AC project codes to budget projects. Unmapped codes will not appear in charts.</p>
+        <div id="acProjectMapping">${renderProjectMappingHTML(projCodes, projMap, budgetProjects)}</div>
+        <div class="ac-btn-row" style="margin-top:8px;">
+          <button class="ac-btn primary" onclick="applyACMapping()">Apply Mapping & Refresh Charts</button>
+        </div>
+
+        <h3 style="margin-top:24px;">💾 Data Backup (JSON)</h3>
+        <p style="font-size:11px;color:#5a7a9a;margin-bottom:8px;">Export all data (EV, AC, categories, mappings) as a single JSON file for backup. Import to restore.</p>
+        <div class="ac-btn-row">
+          <button class="ac-btn secondary" onclick="exportAllJSON()" style="background:#1b5e20;color:#a5d6a7;">💾 Export All (JSON)</button>
+          <button class="ac-btn secondary" onclick="importAllJSON()" style="background:#0d47a1;color:#90caf9;">📥 Import Backup (JSON)</button>
+        </div>
+      </div>
+
+      <div class="ac-input-panel" style="flex:1;">
+        <h3>Stored AC Summary</h3>
+        <div id="acSummaryList">${renderACSummaryHTML(projCodes, projMap)}</div>
+
+        <h3 style="margin-top:20px;">Data Preview (Latest 50)</h3>
+        <div style="max-height:300px;overflow-y:auto;">
+          <table class="ac-preview-table">
+            <thead><tr><th>Project</th><th>Account</th><th>Date</th><th style="text-align:right">Amount</th></tr></thead>
+            <tbody>${renderACPreviewRows(store)}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderProjectMappingHTML(projCodes, projMap, budgetProjects) {
+  const codes = Object.keys(projCodes).sort();
+  if (codes.length === 0) return '<div style="color:#5a7a9a;font-size:12px;padding:8px;">No AC data loaded yet. Paste data above to start.</div>';
+
+  return codes.map(code => {
+    const current = projMap[code] || '';
+    const info = projCodes[code];
+    const options = budgetProjects.map(bp =>
+      `<option value="${bp}" ${bp === current ? 'selected' : ''}>${bp}</option>`
+    ).join('');
+    const badge = current
+      ? `<span class="ac-badge mapped">Mapped</span>`
+      : `<span class="ac-badge unmapped">Unmapped</span>`;
+
+    return `<div class="ac-mapping-row">
+      <span class="ac-code">${code}</span>
+      ${badge}
+      <select onchange="updateACProjectMapping('${code}', this.value)">
+        <option value="">-- Select Budget Project --</option>
+        ${options}
+      </select>
+      <span style="font-size:10px;color:#5a7a9a;">${info.accounts.size} accts / $${formatCompact(info.total)}</span>
+      <button class="ac-del-btn" onclick="removeACProjectData('${code}')" title="Delete AC data for this project">×</button>
+    </div>`;
+  }).join('');
+}
+
+function renderACSummaryHTML(projCodes, projMap) {
+  const codes = Object.keys(projCodes).sort();
+  if (codes.length === 0) return '<div style="color:#5a7a9a;font-size:12px;padding:8px;">No AC data stored.</div>';
+
+  return codes.map(code => {
+    const info = projCodes[code];
+    const mapped = projMap[code];
+    const store = getACStore().filter(e => e.projectCode === code);
+    const dates = store.map(e => e.date).sort();
+    const minDate = dates[0] || '-';
+    const maxDate = dates[dates.length - 1] || '-';
+
+    return `<div class="ac-summary-card">
+      <div class="ac-s-title">${code} ${mapped ? '→ '+mapped : '(unmapped)'}</div>
+      <div class="ac-s-detail">
+        Entries: ${info.count.toLocaleString()} | Accounts: ${info.accounts.size}<br>
+        Period: ${minDate} ~ ${maxDate}<br>
+        Total: $${formatNum(info.total)}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderACPreviewRows(store) {
+  if (store.length === 0) return '<tr><td colspan="4" style="color:#5a7a9a;text-align:center;padding:12px;">No data</td></tr>';
+  const latest = store.slice(-50).reverse();
+  return latest.map(e =>
+    `<tr><td>${e.projectCode}</td><td>${e.accountCode}</td><td>${e.date}</td><td style="text-align:right">$${formatNum(e.amount)}</td></tr>`
+  ).join('');
+}
+
+// Add parsed AC data
+function addACDataFromPaste() {
+  const textarea = document.getElementById('acPasteArea');
+  const text = textarea.value;
+  if (!text.trim()) { showACParseResult('error', 'Paste area is empty.'); return; }
+
+  const result = parseACPasteData(text);
+
+  if (result.entries.length === 0) {
+    showACParseResult('error', `No valid entries found.${result.errors.length > 0 ? ' Errors: ' + result.errors.slice(0, 5).join('; ') : ''}`);
+    return;
+  }
+
+  // Add to store
+  const store = getACStore();
+  store.push(...result.entries);
+  saveACStore(store);
+
+  // Auto-detect and suggest project mapping for new codes
+  const projMap = getACProjectMap();
+  const budgetProjects = DATA ? Object.keys(DATA) : [];
+  const newCodes = new Set(result.entries.map(e => e.projectCode));
+  newCodes.forEach(code => {
+    if (!projMap[code]) {
+      // Try auto-match
+      const match = autoMatchProjectCode(code, budgetProjects);
+      if (match) projMap[code] = match;
+    }
+  });
+  saveACProjectMap(projMap);
+
+  // Rebuild AC_MAPPING
+  loadACFromStorage();
+
+  const formatLabels = { sheet: `AC Sheet format (${result.dateCount} dates, ${result.projectCount} projects)`, wide: `Wide format (${result.dateCount} dates)`, long: 'Long format' };
+  const formatLabel = formatLabels[result.format] || result.format;
+  let msg = `✅ Added ${result.entries.length} entries (${formatLabel})`;
+  if (result.errors.length > 0) msg += ` | ${result.errors.length} errors skipped`;
+  showACParseResult('success', msg);
+
+  textarea.value = '';
+  showACInput(); // refresh UI
+}
+
+function showACParseResult(type, msg) {
+  const el = document.getElementById('acParseResult');
+  if (!el) return;
+  const color = type === 'error' ? '#ef5350' : '#66bb6a';
+  const bg = type === 'error' ? '#3e1a1a' : '#1a3e1a';
+  el.innerHTML = `<div style="padding:10px 14px;background:${bg};border:1px solid ${color};border-radius:6px;color:${color};font-size:13px;">${msg}</div>`;
+  setTimeout(() => { if (el) el.innerHTML = ''; }, 8000);
+}
+
+// Auto-match project code to budget project name
+function autoMatchProjectCode(code, budgetProjects) {
+  if (!budgetProjects || budgetProjects.length === 0) return null;
+
+  // Hardcoded known mappings (from previous REV2.0 matchACProjects logic)
+  const knownMappings = {
+    '03059': ['400', 'pursat'],
+    '03060': ['600', 'amleang'],
+    '03077': ['1gwh', '1g', 'cheutom'],
+    '22000': ['hq'],
+    '22001': ['20%', 'solar farm', 'sf']
+  };
+
+  if (knownMappings[code]) {
+    const keywords = knownMappings[code];
+    for (const bp of budgetProjects) {
+      const low = bp.toLowerCase();
+      if (keywords.some(kw => low.includes(kw))) return bp;
+    }
+  }
+
+  // Fallback: try to find budget project containing the code
+  for (const bp of budgetProjects) {
+    if (bp.includes(code)) return bp;
+  }
+
+  return null;
+}
+
+function updateACProjectMapping(code, budgetProject) {
+  const projMap = getACProjectMap();
+  if (budgetProject) {
+    projMap[code] = budgetProject;
+  } else {
+    delete projMap[code];
+  }
+  saveACProjectMap(projMap);
+}
+
+function applyACMapping() {
+  loadACFromStorage();
+  showOverview();
+}
+
+function removeACProjectData(code) {
+  if (!confirm(`Delete all AC data for project "${code}"?`)) return;
+  const store = getACStore().filter(e => e.projectCode !== code);
+  saveACStore(store);
+  const projMap = getACProjectMap();
+  delete projMap[code];
+  saveACProjectMap(projMap);
+  loadACFromStorage();
+  showACInput();
+}
+
+function clearAllACData() {
+  if (!confirm('Delete ALL stored AC data? This cannot be undone.')) return;
+  saveACStore([]);
+  saveACProjectMap({});
+  AC_MAPPING = {};
+  AC_REVENUE_MAPPING = {};
+  showACInput();
+}
+
+function exportACData() {
+  const store = getACStore();
+  if (store.length === 0) { alert('No AC data to export.'); return; }
+  let tsv = 'ProjectCode\tAccountCode\tDate\tAmount\n';
+  store.forEach(e => {
+    tsv += `${e.projectCode}\t${e.accountCode}\t${e.date}\t${e.amount}\n`;
+  });
+  const blob = new Blob([tsv], { type: 'text/tab-separated-values' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'EVA_AC_Data_Export.tsv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ===== Clear ALL App Data =====
+function clearAllAppData() {
+  if (!confirm('⚠ Delete ALL stored data?\n\nThis will remove:\n  • Budget Plan (EV)\n  • Actual Cost (AC)\n  • Project Mapping\n  • Category Presets & Default\n\nThis cannot be undone. Continue?')) return;
+  ['eva_ev_data','eva_ev_filename','eva_ac_store','eva_ac_project_map',
+   'eva_category_presets','eva_user_default_categories'].forEach(k => localStorage.removeItem(k));
+  alert('✅ All data cleared. The page will now reload.');
+  location.reload();
+}
+
+// ===== JSON Backup Export / Import =====
+function exportAllJSON() {
+  const backup = {
+    _meta: {
+      app: 'EVA Budget Graph',
+      version: 'REV3.0',
+      exportedAt: new Date().toISOString(),
+      browser: navigator.userAgent
+    },
+    eva_ev_data: null,
+    eva_ev_filename: null,
+    eva_ac_store: null,
+    eva_ac_project_map: null,
+    eva_category_presets: null,
+    eva_user_default_categories: null
+  };
+  // Gather all known keys
+  ['eva_ev_data','eva_ev_filename','eva_ac_store','eva_ac_project_map',
+   'eva_category_presets','eva_user_default_categories'].forEach(key => {
+    const raw = localStorage.getItem(key);
+    if (raw !== null) {
+      try { backup[key] = JSON.parse(raw); } catch(e) { backup[key] = raw; }
+    }
+  });
+  const json = JSON.stringify(backup, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `EVA_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJSONFile(file) {
+  if (!file.name.match(/\.json$/i)) { alert('Please select a JSON file (.json).'); return; }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const backup = JSON.parse(e.target.result);
+      if (!backup._meta && !backup.eva_ev_data && !backup.eva_ac_store) {
+        alert('Invalid backup file — not an EVA Budget Graph backup.');
+        return;
+      }
+      const keys = ['eva_ev_data','eva_ev_filename','eva_ac_store','eva_ac_project_map',
+                    'eva_category_presets','eva_user_default_categories'];
+      const present = keys.filter(k => backup[k] !== null && backup[k] !== undefined);
+      const meta = backup._meta || {};
+      let msg = `Restore backup from ${meta.exportedAt ? new Date(meta.exportedAt).toLocaleString() : 'unknown date'}?\n\n`;
+      msg += `Data found: ${present.length} items\n`;
+      if (backup.eva_ev_data) msg += '  ✓ Budget Plan (EV)\n';
+      if (backup.eva_ev_filename) msg += '  ✓ EV Filename\n';
+      if (backup.eva_ac_store) msg += `  ✓ AC Entries (${Array.isArray(backup.eva_ac_store) ? backup.eva_ac_store.length + ' rows' : 'data'})\n`;
+      if (backup.eva_ac_project_map) msg += '  ✓ AC Project Mapping\n';
+      if (backup.eva_category_presets) msg += '  ✓ Category Presets\n';
+      if (backup.eva_user_default_categories) msg += '  ✓ Default Categories\n';
+      msg += '\n⚠ This will OVERWRITE all current data. Continue?';
+      if (!confirm(msg)) return;
+      keys.forEach(k => {
+        if (backup[k] !== null && backup[k] !== undefined) {
+          const val = typeof backup[k] === 'string' ? backup[k] : JSON.stringify(backup[k]);
+          localStorage.setItem(k, val);
+        }
+      });
+      alert('✅ Backup restored successfully! The page will now reload.');
+      location.reload();
+    } catch(err) {
+      alert('Failed to read backup file: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function importAllJSON() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = function() { if (input.files[0]) importJSONFile(input.files[0]); };
+  input.click();
+}
+
+// ===== AC Text File Upload (vertical-format accounting system export) =====
+function handleACFileUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('acFileName').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const text = e.target.result;
+      // Auto-detect format: HTML or text
+      const isHtml = file.name.match(/\.html?$/i) || text.trim().startsWith('<!') || text.trim().startsWith('<html');
+      const result = isHtml ? parseACHtmlFile(text) : parseACVerticalFile(text);
+      if (result.entries.length === 0) {
+        showACFileResult('error', `No valid AC data found in "${file.name}". ${result.errors.join('; ')}`);
+        return;
+      }
+
+      // Step 1: Aggregate entries within the same file (sum amounts for same key)
+      // Handles Odoo multi-company where same project+account appears twice with "(2)"
+      const fileAgg = {};
+      result.entries.forEach(e => {
+        const key = `${e.projectCode}|${e.accountCode}|${e.date}`;
+        if (fileAgg[key]) {
+          fileAgg[key].amount += e.amount;
+        } else {
+          fileAgg[key] = { ...e };
+        }
+      });
+      const aggregated = Object.values(fileAgg);
+
+      // Step 2: Merge into store — overwrite existing dates with latest file data
+      const store = getACStore();
+      const keyIndex = {}; // key → index in store array
+      store.forEach((e, i) => { keyIndex[`${e.projectCode}|${e.accountCode}|${e.date}`] = i; });
+      let addedCount = 0, updatedCount = 0;
+      aggregated.forEach(e => {
+        const key = `${e.projectCode}|${e.accountCode}|${e.date}`;
+        if (key in keyIndex) {
+          store[keyIndex[key]] = e; // overwrite with latest
+          updatedCount++;
+        } else {
+          keyIndex[key] = store.length;
+          store.push(e);
+          addedCount++;
+        }
+      });
+      saveACStore(store);
+
+      // Auto-detect project mapping
+      const projMap = getACProjectMap();
+      const budgetProjects = DATA ? Object.keys(DATA) : [];
+      const newCodes = new Set(result.entries.map(e => e.projectCode));
+      newCodes.forEach(code => {
+        if (!projMap[code]) {
+          const match = autoMatchProjectCode(code, budgetProjects);
+          if (match) projMap[code] = match;
+        }
+      });
+      saveACProjectMap(projMap);
+      loadACFromStorage();
+
+      const projCount = new Set(result.entries.map(e => e.projectCode)).size;
+      const acctCount = new Set(result.entries.map(e => e.accountCode)).size;
+      const total = result.entries.reduce((s, e) => s + e.amount, 0);
+      // Build date range of stored data per project
+      const storedDates = {};
+      store.forEach(e => {
+        if (!storedDates[e.projectCode]) storedDates[e.projectCode] = { min: e.date, max: e.date };
+        if (e.date < storedDates[e.projectCode].min) storedDates[e.projectCode].min = e.date;
+        if (e.date > storedDates[e.projectCode].max) storedDates[e.projectCode].max = e.date;
+      });
+      let msg = `✅ "${file.name}": ${addedCount} entries added`;
+      if (updatedCount > 0) msg += `, ${updatedCount} entries overwritten (existing dates)`;
+      msg += ` (${projCount} projects, ${acctCount} accounts)`;
+      if (result.dateRange) msg += `<br>File range: ${result.dateRange.first} ~ ${result.dateRange.last}`;
+      const storedMin = Object.values(storedDates).reduce((m,d) => (!m || d.min < m) ? d.min : m, null);
+      const storedMax = Object.values(storedDates).reduce((m,d) => (!m || d.max > m) ? d.max : m, null);
+      if (storedMin && storedMax) msg += `<br>Stored total range: ${storedMin} ~ ${storedMax} (${store.length} entries)`;
+      if (result.errors.length > 0) msg += `<br>⚠️ ${result.errors.length} warnings`;
+      showACFileResult('success', msg);
+      showACInput(); // refresh
+    } catch(err) {
+      showACFileResult('error', `Parse error: ${err.message}`);
+    }
+  };
+  reader.readAsText(file);
+  input.value = ''; // reset for re-upload
+}
+
+function showACFileResult(type, msg) {
+  const el = document.getElementById('acFileResult');
+  if (!el) return;
+  const color = type === 'error' ? '#ef5350' : '#66bb6a';
+  const bg = type === 'error' ? '#3e1a1a' : '#1a3e1a';
+  el.innerHTML = `<div style="padding:10px 14px;background:${bg};border:1px solid ${color};border-radius:6px;color:${color};font-size:13px;">${msg}</div>`;
+}
+
+// Parse Odoo P&L HTML file — supports all Odoo pivot table layouts
+// Handles mixed summary/daily columns by resolving thead colspan/rowspan
+function parseACHtmlFile(html) {
+  const entries = [];
+  const errors = [];
+
+  // Step 1: Extract table using DOMParser
+  const domParser = new DOMParser();
+  const doc = domParser.parseFromString(html, 'text/html');
+  const tables = doc.querySelectorAll('table');
+  if (tables.length === 0) {
+    errors.push('No HTML table found');
+    return { entries, errors };
+  }
+
+  // Find the data table (largest by row count)
+  let dataTable = null;
+  tables.forEach(t => {
+    const rc = t.querySelectorAll(':scope > thead > tr, :scope > tbody > tr').length
+            || t.querySelectorAll('tr').length;
+    if (!dataTable || rc > (dataTable._rc || 0)) {
+      dataTable = t;
+      dataTable._rc = rc;
+    }
+  });
+
+  console.log('AC HTML: found table with', dataTable.querySelectorAll('tr').length, 'total tr');
+
+  // Step 2: Build column grid from <thead> resolving colspan/rowspan
+  const theadRows = Array.from(dataTable.querySelectorAll('thead tr'));
+  if (theadRows.length === 0) {
+    errors.push('No thead found');
+    return { entries, errors };
+  }
+
+  const numHdrRows = theadRows.length;
+  const grid = []; // grid[row][col] = text
+  for (let r = 0; r < numHdrRows; r++) grid[r] = [];
+
+  for (let r = 0; r < numHdrRows; r++) {
+    const cells = theadRows[r].querySelectorAll(':scope > th');
+    let gridCol = 0;
+    for (const cell of cells) {
+      while (grid[r][gridCol] !== undefined) gridCol++;
+      const cs = parseInt(cell.getAttribute('colspan') || '1');
+      const rs = parseInt(cell.getAttribute('rowspan') || '1');
+      const text = cell.textContent.trim();
+      for (let dr = 0; dr < rs && r + dr < numHdrRows; dr++) {
+        for (let dc = 0; dc < cs; dc++) {
+          grid[r + dr][gridCol + dc] = text;
+        }
+      }
+      gridCol += cs;
+    }
+  }
+
+  // Total columns = length of last grid row (Balance row, one cell per leaf column)
+  const totalCols = grid[numHdrRows - 1].length;
+  console.log('AC HTML: grid resolved,', totalCols, 'leaf columns,', numHdrRows, 'header rows');
+
+  // Step 3: Build date-to-column mapping
+  // Scan grid for parseable dates — each date maps to a specific leaf column
+  // Column 0 is the label column (rowspan), data columns start at 1
+  const colToDate = {}; // leafColIndex → dateString
+  // Scan bottom-to-top so most specific dates (daily) take priority over parent headers (monthly/yearly)
+  for (let r = numHdrRows - 1; r >= 0; r--) {
+    for (let c = 1; c < totalCols; c++) { // skip col 0 (label)
+      if (colToDate[c]) continue; // already assigned by more specific row below
+      const text = grid[r][c];
+      if (!text) continue;
+      const d = parseFlexDate(text);
+      if (d) colToDate[c] = d;
+    }
+  }
+
+  const dateColumns = Object.entries(colToDate)
+    .map(([col, date]) => ({ col: parseInt(col), date }))
+    .sort((a, b) => a.col - b.col);
+
+  if (dateColumns.length < 2) {
+    errors.push(`Not enough date columns found (${dateColumns.length})`);
+    return { entries, errors };
+  }
+
+  const firstDate = dateColumns[0].date;
+  const lastDate = dateColumns[dateColumns.length - 1].date;
+  console.log(`AC HTML: ${dateColumns.length} date columns (${firstDate} ~ ${lastDate}), offset=${dateColumns[0].col - 1}`);
+
+  // Step 4: Parse data rows from <tbody>
+  const projHeaderPattern = /^(\d{4,5})-(.+)/;
+  const accountCodePattern = /^(\d{5,6})\s+(.+)/;
+  const revenuePattern = /^4\d{5}/;
+
+  let currentProject = null;
+  const tbodyRows = dataTable.querySelectorAll('tbody tr');
+
+  tbodyRows.forEach(tr => {
+    const thCell = tr.querySelector('th');
+    const label = thCell ? thCell.textContent.trim() : '';
+    if (!label) return;
+
+    const tdCells = tr.querySelectorAll('td');
+    if (tdCells.length === 0) return; // skip header-like rows in tbody
+
+    // Check if project header
+    const projMatch = label.match(projHeaderPattern);
+    if (projMatch) {
+      currentProject = projMatch[1];
+      return;
+    }
+
+    // Check if account code row
+    const acctMatch = label.match(accountCodePattern);
+    if (!acctMatch || !currentProject) return;
+
+    const acctCode = acctMatch[1];
+    const isRevenue = revenuePattern.test(acctCode);
+
+    // Map td cells to dates using resolved column mapping
+    // td[i] corresponds to grid column i+1 (col 0 is label)
+    dateColumns.forEach(({ col, date }) => {
+      const tdIdx = col - 1; // grid col 1 → td[0], col 2 → td[1], etc.
+      if (tdIdx < 0 || tdIdx >= tdCells.length) return;
+      const cellText = tdCells[tdIdx].textContent.trim();
+      if (!cellText) return;
+      const numStr = cellText.replace(/,/g, '');
+      if (!numStr || numStr === '-') return;
+      const rawAmount = parseFloat(numStr);
+      if (isNaN(rawAmount) || Math.abs(rawAmount) < 0.01) return;
+
+      if (isRevenue) {
+        entries.push({ projectCode: currentProject, accountCode: acctCode, date, amount: Math.abs(rawAmount) });
+      } else {
+        if (rawAmount < 0) return;
+        entries.push({ projectCode: currentProject, accountCode: acctCode, date, amount: rawAmount });
+      }
+    });
+  });
+
+  // Debug summary
+  const projTotals = {};
+  entries.forEach(e => {
+    if (!projTotals[e.projectCode]) projTotals[e.projectCode] = { total: 0, accounts: new Set() };
+    projTotals[e.projectCode].total += e.amount;
+    projTotals[e.projectCode].accounts.add(e.accountCode);
+  });
+  console.log('AC HTML parsed:', Object.keys(projTotals).length, 'projects');
+  Object.entries(projTotals).forEach(([code, info]) => {
+    console.log(`  ${code}: ${info.accounts.size} accounts, total=$${info.total.toFixed(2)}`);
+  });
+
+  return {
+    entries,
+    errors,
+    dateRange: { first: firstDate, last: lastDate },
+    format: 'html'
+  };
+}
+
+// Parse vertical-format accounting system text export (daily resolution)
+// Structure:
+//   - Date header row (tab-separated dates like "25 Sep 2025\t08 Oct 2025\t...")
+//   - Overall total values (one per line, one per date + final total = 127 values for 126 dates)
+//   - Project headers (e.g., "03059-O&M 400MWH BESS SNA ANSA")
+//   - Project subtotal values (non-zero dates only + final total)
+//   - Account code lines (e.g., "611400 General Expense")
+//   - Account values (non-zero dates only + final total)
+//
+// Strategy: The overall total section has exactly 1 value per date (126 daily values + grand total),
+// giving us perfect daily resolution. Individual project/account sub-sections only list non-zero
+// values (no column indicators), so we distribute each account's total across the actual dates
+// proportionally to the overall daily pattern.
+function parseACVerticalFile(text) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  const entries = [];
+  const errors = [];
+
+  // Step 1: Find date header row
+  let dateRowIdx = -1;
+  let dates = [];
+  for (let i = 0; i < Math.min(lines.length, 50); i++) {
+    const cells = lines[i].split('\t').map(c => c.trim()).filter(c => c.length > 0);
+    let dateCount = 0;
+    cells.forEach(c => { if (parseFlexDate(c)) dateCount++; });
+    if (dateCount > 10) {
+      dateRowIdx = i;
+      dates = cells.map(c => parseFlexDate(c)).filter(d => d !== null);
+      break;
+    }
+  }
+
+  if (dates.length === 0) {
+    errors.push('No date header row found');
+    return { entries, errors };
+  }
+
+  const lastDate = dates[dates.length - 1];
+  const firstDate = dates[0];
+  const numDates = dates.length;
+  console.log(`AC File: ${numDates} dates (${firstDate} ~ ${lastDate}), date header at line ${dateRowIdx + 1}`);
+
+  // Step 2: Extract overall daily totals (between date header and first project header)
+  // Find first project header
+  const projHeaderPattern = /^(\d{4,5})-(.+)/;
+  const accountCodePattern = /^(\d{5,6})\s+(.+)/;
+  const revenuePattern = /^4\d{5}/;
+
+  let firstProjLine = lines.length;
+  for (let i = dateRowIdx + 1; i < lines.length; i++) {
+    if (projHeaderPattern.test(lines[i].trim())) { firstProjLine = i; break; }
+  }
+
+  // Collect overall values (skip non-numeric labels like "Total", "Balance")
+  const overallValues = [];
+  for (let i = dateRowIdx + 1; i < firstProjLine; i++) {
+    const v = lines[i].trim().replace(/,/g, '');
+    if (v && !isNaN(parseFloat(v)) && v.match(/^-?[\d.]+$/)) {
+      overallValues.push(parseFloat(v));
+    }
+  }
+
+  // Overall should have numDates + 1 values (daily + grand total)
+  let dailyTotals = []; // [{date, value}] — the actual daily AC totals
+  if (overallValues.length >= numDates + 1) {
+    for (let i = 0; i < numDates; i++) {
+      dailyTotals.push({ date: dates[i], value: overallValues[i] });
+    }
+    console.log(`AC overall daily: ${dailyTotals.length} days, grand total=$${overallValues[numDates].toFixed(2)}`);
+  } else if (overallValues.length >= numDates) {
+    for (let i = 0; i < numDates; i++) {
+      dailyTotals.push({ date: dates[i], value: overallValues[i] });
+    }
+    console.log(`AC overall daily: ${dailyTotals.length} days (no separate grand total)`);
+  } else {
+    console.warn(`AC overall section: expected ${numDates}+ values, got ${overallValues.length}`);
+  }
+
+  // Build daily weight map for proportional distribution
+  // Use absolute values as weights (some dates may have negative totals like FX adjustments)
+  const dailyWeights = dailyTotals.map(d => Math.abs(d.value));
+  const totalWeight = dailyWeights.reduce((s, w) => s + w, 0);
+
+  // Step 3: Parse project/account structure
+  const sections = [];
+  for (let i = firstProjLine; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    const projMatch = line.match(projHeaderPattern);
+    if (projMatch) {
+      sections.push({ type: 'project', line: i, code: projMatch[1], name: projMatch[0].trim() });
+      continue;
+    }
+    const acctMatch = line.match(accountCodePattern);
+    if (acctMatch) {
+      sections.push({ type: 'account', line: i, code: acctMatch[1], name: acctMatch[0].trim() });
+    }
+  }
+
+  // Step 4: Collect values for each section
+  for (let s = 0; s < sections.length; s++) {
+    const sec = sections[s];
+    const nextSectionLine = (s + 1 < sections.length) ? sections[s + 1].line : lines.length;
+    const values = [];
+    for (let i = sec.line + 1; i < nextSectionLine; i++) {
+      const v = lines[i].trim().replace(/,/g, '');
+      if (v === '' || v === '-') continue;
+      const num = parseFloat(v);
+      if (!isNaN(num)) values.push(num);
+    }
+    sec.values = values;
+    sec.total = values.length > 0 ? values[values.length - 1] : 0;
+  }
+
+  // Step 5: Distribute each account's total across daily dates
+  let currentProject = null;
+  for (const sec of sections) {
+    if (sec.type === 'project') {
+      currentProject = sec.code;
+      continue;
+    }
+
+    if (sec.type === 'account' && currentProject) {
+      const acctCode = sec.code;
+      const isRevenueAcct = revenuePattern.test(acctCode);
+      if (Math.abs(sec.total) < 0.01) continue;
+      // For expense: skip negative totals; for revenue: use absolute value
+      const totalToDistribute = isRevenueAcct ? Math.abs(sec.total) : sec.total;
+      if (!isRevenueAcct && sec.total < 0) continue;
+
+      if (dailyTotals.length > 0 && totalWeight > 0) {
+        // Distribute proportionally across ALL dates using overall daily pattern
+        let distributed = 0;
+        for (let i = 0; i < dailyTotals.length; i++) {
+          const weight = dailyWeights[i] / totalWeight;
+          let amount;
+          if (i === dailyTotals.length - 1) {
+            amount = totalToDistribute - distributed;
+          } else {
+            amount = Math.round(totalToDistribute * weight * 100) / 100;
+          }
+          if (Math.abs(amount) >= 0.01) {
+            entries.push({
+              projectCode: currentProject,
+              accountCode: acctCode,
+              date: dailyTotals[i].date,
+              amount: amount
+            });
+            distributed += amount;
+          }
+        }
+      } else {
+        entries.push({
+          projectCode: currentProject,
+          accountCode: acctCode,
+          date: lastDate,
+          amount: totalToDistribute
+        });
+      }
+    }
+  }
+
+  // Debug summary
+  const projTotals = {};
+  entries.forEach(e => {
+    if (!projTotals[e.projectCode]) projTotals[e.projectCode] = { total: 0, accounts: new Set() };
+    projTotals[e.projectCode].total += e.amount;
+    projTotals[e.projectCode].accounts.add(e.accountCode);
+  });
+  console.log('AC File parsed:', Object.keys(projTotals).length, 'projects');
+  Object.entries(projTotals).forEach(([code, info]) => {
+    console.log(`  ${code}: ${info.accounts.size} accounts, total=$${info.total.toFixed(2)}`);
+  });
+
+  return {
+    entries,
+    errors,
+    dateRange: { first: firstDate, last: lastDate },
+    format: 'vertical'
+  };
+}
+</script>
+</body>
+</html>
